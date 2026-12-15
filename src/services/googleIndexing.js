@@ -5,6 +5,8 @@
 //   GOOGLE_INDEXING_CLIENT_EMAIL + GOOGLE_INDEXING_PRIVATE_KEY.
 // The service account must be added as an Owner of the property in Search Console.
 const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const crypto = require('crypto');
 const { Op } = require('sequelize');
 const env = require('../config/env');
@@ -18,6 +20,7 @@ const BULK_LIMIT = 180; // default quota: 200 notifications per day
 
 let creds; // undefined = not read yet, null = missing/invalid
 let credsProblem = '';
+let credsHints = null; // when the key file is missing: what was looked for and what exists nearby
 let token = null; // { value, expiresAt }
 const history = [];
 const recent = new Map(); // `${type} ${url}` -> timestamp
@@ -27,14 +30,39 @@ function normalizeKey(key) {
   return String(key || '').trim().replace(/^"|"$/g, '').replace(/\\n/g, '\n');
 }
 
+// Tolerates the usual slips in hosting panels: surrounding quotes, "~/", a relative path.
+function resolveKeyPath(raw) {
+  let p = String(raw || '').trim().replace(/^["']|["']$/g, '').trim();
+  if (p === '~' || p.startsWith('~/')) p = path.join(os.homedir(), p.slice(1));
+  return path.resolve(p);
+}
+
+// File names only (never contents): helps the admin spot a typo or a wrong folder.
+function missingFileHints(file) {
+  let dir = path.dirname(file);
+  while (dir !== path.dirname(dir) && !fs.existsSync(dir)) dir = path.dirname(dir);
+  let jsonFiles = [];
+  try {
+    jsonFiles = fs.readdirSync(dir).filter((f) => /\.json$/i.test(f) && !/^(package|package-lock|composer)\.json$/i.test(f)).slice(0, 10);
+  } catch { /* unreadable folder */ }
+  return { file, existingDir: dir, dirIsParent: dir !== path.dirname(file), jsonFiles, homeDir: os.homedir() };
+}
+
 function loadCredentials() {
   if (creds !== undefined) return creds;
   creds = null;
+  credsHints = null;
   try {
     let email = env.GOOGLE_INDEXING_CLIENT_EMAIL;
     let key = env.GOOGLE_INDEXING_PRIVATE_KEY;
     if (env.GOOGLE_INDEXING_KEY_FILE) {
-      const json = JSON.parse(fs.readFileSync(env.GOOGLE_INDEXING_KEY_FILE, 'utf8'));
+      const file = resolveKeyPath(env.GOOGLE_INDEXING_KEY_FILE);
+      if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+        credsHints = missingFileHints(file);
+        credsProblem = 'fichier de clé introuvable';
+        return creds;
+      }
+      const json = JSON.parse(fs.readFileSync(file, 'utf8'));
       email = json.client_email;
       key = json.private_key;
     }
@@ -62,6 +90,10 @@ function enabled() {
 // Human-readable reason why it is off (never prints secret values).
 function diagnose() {
   return enabled() ? null : credsProblem;
+}
+
+function diagnoseHints() {
+  return enabled() ? null : credsHints;
 }
 
 function serviceAccountEmail() {
@@ -185,9 +217,10 @@ function recentHistory() {
 function _reset() {
   creds = undefined;
   credsProblem = '';
+  credsHints = null;
   token = null;
   history.length = 0;
   recent.clear();
 }
 
-module.exports = { enabled, diagnose, serviceAccountEmail, publish, notifyJob, notifyPost, submitAllOpen, sweepExpired, recentHistory, jobUrl, normalizeKey, BULK_LIMIT, _reset };
+module.exports = { enabled, diagnose, diagnoseHints, resolveKeyPath, serviceAccountEmail, publish, notifyJob, notifyPost, submitAllOpen, sweepExpired, recentHistory, jobUrl, normalizeKey, BULK_LIMIT, _reset };

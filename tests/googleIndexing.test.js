@@ -68,6 +68,27 @@ describe('configuration', () => {
     expect(indexing.diagnose()).toBe('fichier de clé introuvable');
   });
 
+  test('missing key file: shows the path searched and the .json files nearby, never their contents', async () => {
+    const fs = require('fs'); const os = require('os'); const path = require('path');
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'idx-'));
+    const real = path.join(dir, 'sentravail-abc123.json');
+    fs.writeFileSync(real, JSON.stringify({ client_email: SA, private_key: PEM }));
+    configure({ GOOGLE_INDEXING_KEY_FILE: path.join(dir, 'indexing.json') });
+    expect(indexing.diagnose()).toBe('fichier de clé introuvable');
+    expect(indexing.diagnoseHints()).toMatchObject({ existingDir: dir, dirIsParent: false, jsonFiles: ['sentravail-abc123.json'] });
+    configure({ GOOGLE_INDEXING_KEY_FILE: path.join(dir, 'missing-folder', 'indexing.json') });
+    expect(indexing.diagnoseHints()).toMatchObject({ existingDir: dir, dirIsParent: true });
+    const page = await adm.agent.get('/admin/google');
+    expect(page.text).toContain('Chemin cherché');
+    expect(page.text).toContain('sentravail-abc123.json');
+    expect(page.text).not.toContain('PRIVATE KEY');
+    // Quotes around the path (common in hosting panels) are tolerated.
+    configure({ GOOGLE_INDEXING_KEY_FILE: ` "${real}" ` });
+    expect(indexing.enabled()).toBe(true);
+    expect(indexing.diagnoseHints()).toBeNull();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   test('accepts a key written on one line with \\n', () => {
     configure({ GOOGLE_INDEXING_CLIENT_EMAIL: SA, GOOGLE_INDEXING_PRIVATE_KEY: `"${PEM.replace(/\n/g, '\\n')}"` });
     expect(indexing.enabled()).toBe(true);

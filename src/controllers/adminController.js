@@ -587,7 +587,7 @@ async function indexingLocals() {
   return {
     signIn: await require('../services/oauth').status(),
     appUrl: env.APP_URL,
-    indexing: { enabled: indexing.enabled(), problem: indexing.diagnose(), email: indexing.serviceAccountEmail(), history: indexing.recentHistory(), limit: indexing.BULK_LIMIT },
+    indexing: { enabled: indexing.enabled(), problem: indexing.diagnose(), hints: indexing.diagnoseHints(), email: indexing.serviceAccountEmail(), history: indexing.recentHistory(), limit: indexing.BULK_LIMIT },
   };
 }
 

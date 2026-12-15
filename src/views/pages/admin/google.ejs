@@ -73,6 +73,22 @@
     </form>
   <% } else { %>
     <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Inactif : <%= indexing.problem %>. Les offres restent visibles dans Google via le sitemap, mais plus lentement.</p>
+    <% if (indexing.hints) { const h = indexing.hints; %>
+      <div class="space-y-1 break-words rounded-lg border border-amber-200 p-3 text-sm text-gray-700">
+        <p>Chemin cherché : <code><%= h.file %></code></p>
+        <% if (h.dirIsParent) { %>
+          <p>Ce dossier n'existe pas. Dernier dossier existant sur ce chemin : <code><%= h.existingDir %></code></p>
+        <% } %>
+        <% if (h.jsonFiles.length) { %>
+          <p>Fichiers .json présents dans <code><%= h.existingDir %></code> :</p>
+          <ul class="list-disc pl-5"><% h.jsonFiles.forEach((f) => { %><li><code><%= f %></code></li><% }) %></ul>
+          <p class="text-xs text-gray-500">Si votre clé est dans cette liste, mettez son nom exact dans le chemin (attention à <code>.json.json</code> et aux majuscules).</p>
+        <% } else { %>
+          <p>Aucun fichier .json dans <code><%= h.existingDir %></code>.</p>
+        <% } %>
+        <p>Dossier personnel de l'application sur le serveur : <code><%= h.homeDir %></code> (le chemin doit en général commencer ainsi).</p>
+      </div>
+    <% } %>
   <% } %>
   <details class="rounded-lg bg-gray-50 p-3 text-sm text-gray-700" <%= indexing.enabled ? '' : 'open' %>>
     <summary class="cursor-pointer font-semibold">Comment l'activer ? (une seule fois, environ 10 minutes)</summary>
