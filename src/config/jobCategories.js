@@ -24,11 +24,6 @@ const JOB_CATEGORIES = {
     place: 'country', contract: false, sector: false, trusted: true, hint: "Bourses d'études et de formation",
     intro: "Bourses d'études, de recherche et de formation ouvertes aux étudiants sénégalais, au Sénégal et à l'étranger.",
   },
-  immigration: {
-    path: '/immigration', label: 'Immigration', plural: 'Immigration', short: 'Immigration', icon: 'send', cover: 'from-[#7f1d1d] via-[#b91c1c] to-[#f87171]',
-    place: 'country', contract: false, sector: false, trusted: true, hint: "Travailler ou étudier à l'étranger",
-    intro: "Programmes officiels pour travailler, étudier ou s'installer à l'étranger. Méfiez-vous de toute personne qui vous demande de l'argent.",
-  },
 };
 const JOB_CATEGORY_KEYS = Object.keys(JOB_CATEGORIES);
 
@@ -37,7 +32,7 @@ const categoryOf = (job) => JOB_CATEGORIES[job?.category] || JOB_CATEGORIES.empl
 // Label of an offer on cards: an internship is named as such.
 const categoryLabel = (job) => (categoryOf(job) === JOB_CATEGORIES.emploi && job.contractType === 'Stage' ? 'Stage' : categoryOf(job).label);
 
-// Scholarships and emigration attract scams: verified accounts and admins only.
+// Scholarships attract scams: verified accounts and admins only.
 function canUseCategory(user, key) {
   const c = Object.hasOwn(JOB_CATEGORIES, String(key)) && JOB_CATEGORIES[key];
   return !!c && !!user && (!c.trusted || user.role === 'admin' || (user.role === 'recruiter' && !!user.isVerified));

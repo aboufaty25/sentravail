@@ -7,7 +7,7 @@
       <input name="q" type="search" required placeholder="Métier, entreprise, concours…" aria-label="Rechercher dans toutes les annonces" class="min-w-0 flex-1 bg-transparent py-2 text-base text-ink placeholder-gray-500 focus:outline-none">
       <button class="btn-primary !px-3.5 !py-2.5 text-[13px] sm:!px-5">Rechercher</button>
     </form>
-    <ul class="mt-6 hidden gap-3 lg:grid lg:grid-cols-6" aria-label="Rubriques">
+    <ul class="mt-6 hidden gap-3 lg:grid lg:grid-cols-5" aria-label="Rubriques">
       <% [['/offres', 'Emploi', 'briefcase', counts.emploi], ['/offres?contrat=Stage', 'Stages', 'document', counts.stage], ...Object.entries(JOB_CATEGORIES).filter(([k]) => k !== 'emploi').map(([k, c]) => [c.path, c.short, c.icon, counts[k]])].forEach(([href, label, ic, n]) => { %>
         <li><a href="<%= href %>" class="flex h-full flex-col items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 px-2 py-3 text-center transition hover:bg-white/20"><%- icon(ic, 'w-6 h-6') %><span class="text-[13.5px] font-bold leading-tight"><%= label %></span><% if (n) { %><span class="text-xs text-white/75"><%= n %> annonce<%= n > 1 ? 's' : '' %></span><% } %></a></li>
       <% }) %>
@@ -39,7 +39,6 @@
   <%- include('../partials/tileSection', { id: 'home-concours', title: 'Concours', href: '/concours', posts: sections.concours, category: 'concours' }) %>
   <%- include('../partials/tileSection', { id: 'home-bourse', title: 'Bourses', href: '/bourses', posts: sections.bourse, category: 'bourse' }) %>
   <%- include('../partials/cvReels', { items: cvSlider }) %>
-  <%- include('../partials/tileSection', { id: 'home-immigration', title: 'Immigration', href: '/immigration', posts: sections.immigration, category: 'immigration' }) %>
   <%- include('../partials/tileSection', { id: 'home-events', title: 'Événements', href: '/evenements', posts: events }) %>
   <%- include('../partials/tileSection', { id: 'home-advice', title: 'Conseils carrière', href: '/communaute', posts: advice }) %>
 </div>

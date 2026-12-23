@@ -59,7 +59,7 @@
           <% if (err[name]) { %><p class="field-error"><%= err[name] %></p><% } %>
         </div>
       <% }) %>
-      <div x-cloak x-show="['bourse','immigration'].includes(cat)">
+      <div x-cloak x-show="cat === 'bourse'">
         <label for="f-country" class="label">Pays *</label>
         <input id="f-country" name="country" list="countries" maxlength="80" autocomplete="off" value="<%= v.country || '' %>" placeholder="Ex. Canada, Maroc" class="input <%= err.country ? 'input-error' : '' %>">
         <datalist id="countries"><% ['Sénégal', 'Algérie', "Côte d'Ivoire", 'Maroc', 'Tunisie', 'Allemagne', 'Belgique', 'Canada', 'Chine', 'Espagne', 'États-Unis', 'France', 'Inde', 'Italie', 'Japon', 'Portugal', 'Royaume-Uni', 'Suisse', 'Turquie'].forEach(c => { %><option value="<%= c %>"></option><% }) %></datalist>

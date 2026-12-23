@@ -21,7 +21,7 @@ afterAll(closeDb);
 test('empty site: home opens without empty sections', async () => {
   const html = (await request(app).get('/')).text;
   expect(html).toContain('Aucune offre ouverte');
-  for (const id of ['premium-title', 'home-jobs', 'home-concours', 'home-bourse', 'home-spontanee', 'home-immigration', 'home-events', 'home-advice']) expect(html).not.toContain(`id="${id}"`);
+  for (const id of ['premium-title', 'home-jobs', 'home-concours', 'home-bourse', 'home-spontanee', 'home-events', 'home-advice']) expect(html).not.toContain(`id="${id}"`);
 });
 
 test('home sections: each publication in its place; hidden, expired and past ones are absent', async () => {

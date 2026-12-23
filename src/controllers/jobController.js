@@ -328,7 +328,7 @@ async function destroy(req, res) {
 
 // ---------- Search & lists ----------
 
-const activeTabOf = (key) => (['concours', 'bourse', 'immigration'].includes(key) ? key : 'jobs');
+const activeTabOf = (key) => (['concours', 'bourse'].includes(key) ? key : 'jobs');
 
 // List page of one section. A keyword search on /offres covers every section.
 function listPage(key) {

@@ -7,8 +7,8 @@
   const community = { key: 'community', href: '/communaute', label: 'Communauté', icon: 'users', hint: 'Le fil des candidats et recruteurs' };
   const events = { key: 'events', href: '/evenements', label: 'Événements', icon: 'calendar', hint: 'Salons, formations, portes ouvertes' };
   // Desktop: "Emploi" opens its sub-sections. Phones: every section, as chips and in the drawer.
-  const nav = [{ key: 'home', href: '/', label: 'Accueil' }, entry('emploi', { key: 'jobs', children: jobSections }), entry('concours'), entry('bourse'), entry('immigration'), community];
-  const all = [...jobSections, entry('concours'), entry('bourse'), entry('immigration'), events, community];
+  const nav = [{ key: 'home', href: '/', label: 'Accueil' }, entry('emploi', { key: 'jobs', children: jobSections }), entry('concours'), entry('bourse'), community];
+  const all = [...jobSections, entry('concours'), entry('bourse'), events, community];
   const isStage = locals.filters?.contrat === 'Stage';
   const isOn = (t) => (t.key === 'stages' ? isStage : t.key === 'jobs' ? activeTab === 'jobs' && !isStage : t.key === activeTab || currentPath === t.href);
   const PUBLISH_LOGIN = "Connectez-vous pour publier une offre, une recherche d'emploi ou un événement.";

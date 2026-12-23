@@ -42,8 +42,7 @@ describe('Sections', () => {
     expect(titles((await request(app).get('/concours')).text)).toEqual(['Concours ENA', 'Concours douanes']);
     expect(titles((await request(app).get('/bourses')).text)).toEqual(['Bourse Québec']);
     expect(titles((await request(app).get('/emploi-spontane')).text)).toEqual([]);
-    expect((await request(app).get('/immigration')).status).toBe(200);
-    expect((await request(app).get('/emplois-afrique')).status).toBe(404);
+    for (const gone of ['/immigration', '/emplois-afrique']) expect((await request(app).get(gone)).status).toBe(404);
     // A keyword search covers every section.
     expect(titles((await request(app).get('/offres?q=Québec')).text)).toEqual(['Bourse Québec']);
     const home = (await request(app).get('/')).text;
@@ -81,14 +80,14 @@ describe('Sections', () => {
     expect(jobSchema.safeParse(body({ category: 'constructor', location: 'Dakar', contractType: 'CDI', sector: 'Santé' })).data.category).toBe('emploi');
   });
 
-  test('scholarships and immigration: verified accounts and admins only, checked on the server', async () => {
+  test('scholarships: verified accounts and admins only, checked on the server', async () => {
     const d = { category: 'bourse', country: 'Maroc' };
     expect((await publish(S.r, d)).status).toBe(422);
     expect(await Job.count()).toBe(0);
     expect((await publish(S.t, d)).status).toBe(302);
-    expect((await publish(S.a, { ...d, category: 'immigration' })).status).toBe(302);
+    expect((await publish(S.a, { ...d, country: 'Canada' })).status).toBe(302);
     expect((await publish(S.r, { category: 'concours', location: 'Dakar' })).status).toBe(302);
-    expect(await Job.count({ where: { category: 'bourse', location: 'Maroc' } })).toBe(1);
+    expect(await Job.count({ where: { category: 'bourse', location: ['Maroc', 'Canada'] } })).toBe(2);
     // Nor by editing an existing offer.
     const p = await offer('Comptable');
     const res = await multipart(S.r, `${p.job.url}/modifier`, body(d));

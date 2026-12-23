@@ -1,6 +1,6 @@
 const { addColumnIfMissing } = require('../config/migrate');
 
-// Offers get a section (emploi, spontanee, concours, bourse, immigration). A contract
+// Offers get a section (emploi, spontanee, concours, bourse). A contract
 // type and a sector make no sense for a scholarship or an exam: both become optional.
 module.exports.up = async (qi, DataTypes, sequelize) => {
   await addColumnIfMissing(qi, 'jobs', 'category', { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'emploi' });
