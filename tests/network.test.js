@@ -188,7 +188,7 @@ describe('Personalized ranking', () => {
   });
 
   test('post header offers "S\'abonner" for unfollowed authors only', async () => {
-    const res = await anaS.agent.get('/');
+    const res = await anaS.agent.get('/communaute');
     const carlCard = res.text.split('<article').find((c) => c.includes('stranger'));
     const recCard = res.text.split('<article').find((c) => c.includes('followed'));
     expect(carlCard).toMatch(/S(&#39;|')abonner/);

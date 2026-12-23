@@ -1,0 +1,32 @@
+<%
+  const col = (title, links) => ({ title, links });
+  const cols = [
+    col('Catégories', [['/offres', "Offres d'emploi"], ['/offres?contrat=Stage', 'Stages'], ['/evenements', 'Concours et événements'], ['/communaute', 'Communauté']]),
+    col('Liens utiles', [['/confidentialite', 'Politique de confidentialité'], ['/conditions', "Conditions d'utilisation"], ['/a-propos', 'À propos'], ['/contact', 'Contact'], ...(adsEnabled ? [['/confidentialite#cookies', 'Cookies']] : [])]),
+  ];
+%>
+<footer class="mt-6 bg-gradient-to-br from-[#0a0e3d] via-brand-600 to-[#1f2a8c] text-white">
+  <div class="mx-auto grid max-w-[1247px] gap-9 px-4 py-11 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
+    <div>
+      <% if (brand.customLogo) { %><span class="inline-block rounded-xl bg-white px-3 py-2"><img src="<%= brand.logo %>" alt="" loading="lazy" class="h-9 w-auto max-w-[180px] object-contain"></span>
+      <% } else { %><p class="text-[28px] font-extrabold leading-none tracking-tight">sentravail</p><% } %>
+      <p class="mt-4 max-w-[340px] text-[14.5px] leading-6 text-white/75">Votre plateforme de référence pour trouver un emploi ou un stage, préparer un concours et rencontrer les recruteurs au Sénégal.</p>
+    </div>
+    <% cols.forEach(c => { %>
+      <nav aria-label="<%= c.title %>">
+        <h2 class="border-l-4 border-[#7c6cf5] pl-3 text-[17px] font-bold leading-tight"><%= c.title %></h2>
+        <ul class="mt-4 space-y-3.5 text-[15px] text-white/80">
+          <% c.links.forEach(([href, label]) => { %><li><a href="<%= href %>" class="inline-flex items-center gap-2 hover:text-white"><span class="text-[#8f83ff]"><%- icon('chevronRight', 'w-3.5 h-3.5') %></span> <%= label %></a></li><% }) %>
+        </ul>
+      </nav>
+    <% }) %>
+    <div>
+      <h2 class="border-l-4 border-[#7c6cf5] pl-3 text-[17px] font-bold leading-tight">Contact</h2>
+      <ul class="mt-4 space-y-4">
+        <li class="flex gap-3"><span class="text-[#8f83ff]"><%- icon('mail', 'w-5 h-5') %></span><span><span class="block text-xs text-white/65">Email</span><a href="mailto:contact@sentravail.com" class="text-[15px] font-semibold hover:underline">contact@sentravail.com</a></span></li>
+        <li class="flex gap-3"><span class="text-[#8f83ff]"><%- icon('pin', 'w-5 h-5') %></span><span><span class="block text-xs text-white/65">Localisation</span><span class="text-[15px] font-semibold">Sénégal</span></span></li>
+      </ul>
+    </div>
+  </div>
+  <p class="border-t border-white/10 px-4 py-5 text-center text-[13.5px] text-white/65">Copyright <%= new Date().getFullYear() %> - SenTravail ©. Tous droits réservés.</p>
+</footer>

@@ -1,17 +1,51 @@
-<div class="space-y-2 sm:space-y-4">
-  <%- include('../partials/composer') %>
-  <%# CV slider ("Vitrine des CV"): at the top of the feed, before the first offer. %>
-  <%- include('../partials/cvReels', { items: locals.cvSlider }) %>
-  <% if (locals.fresh) { %><%- include('../partials/postCard', { post: fresh }) %><% } %>
-  <% if (!posts.length && !locals.fresh) { %>
-    <section class="card px-4 py-10 text-center" aria-label="Fil d'actualité">
-      <span class="mx-auto block w-fit text-brand-600"><%- icon('users', 'w-12 h-12') %></span>
-      <h2 class="mt-3 text-lg font-semibold">Votre fil est encore vide</h2>
-      <p class="mx-auto mt-1 max-w-sm text-gray-500">Publiez votre première actualité : présentez-vous, partagez un conseil ou une réussite.</p>
-      <a href="/publier" class="btn-primary mt-4">Créer une publication</a>
-    </section>
-  <% } %>
-  <div id="feed" class="space-y-2 sm:space-y-4">
-    <%- include('../partials/feedItems', { posts, hasMore, page, since, offersBefore: 0 }) %>
+<h1 class="sr-only">SenTravail : offres d'emploi, stages et concours au Sénégal</h1>
+<% if (premium.length) { %>
+<section class="bg-gradient-to-b from-premium-soft to-page pb-2 pt-4" aria-labelledby="premium-title" data-slider>
+  <div class="mx-auto max-w-[1247px]">
+    <h2 id="premium-title" class="mb-3 flex items-center gap-2.5 px-4 text-xl font-bold uppercase"><span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-premium-from to-premium-to text-white shadow"><%- icon('crown', 'w-4 h-4') %></span> <span class="bg-gradient-to-r from-[#e85d00] to-[#f59a00] bg-clip-text text-transparent">Premium</span></h2>
+    <div class="flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-6 pt-1 [scrollbar-width:none] sm:gap-[18px] [&::-webkit-scrollbar]:hidden" data-slider-track>
+      <% premium.forEach(post => { %><div class="flex w-[206px] shrink-0 snap-start sm:w-[290px] [&>a]:w-full"><%- include('../partials/tile', { post }) %></div><% }) %>
+    </div>
+    <div class="-mt-3 flex justify-center" data-slider-dots></div>
   </div>
+</section>
+<% } %>
+
+<div class="mx-auto max-w-[1247px] space-y-9 px-4 pb-10 pt-5">
+  <%- include('../partials/flash') %>
+  <%# The only manual ad of the page. %>
+  <%- include('../partials/adSlot', { slot: 'feed', inline: true }) %>
+
+  <% if (!offers.length) { %>
+    <section class="card rounded-2xl px-4 py-10 text-center"><p class="font-semibold">Aucune offre ouverte pour le moment.</p><p class="mt-1 text-sm text-gray-500">Revenez bientôt, de nouvelles offres sont publiées régulièrement.</p></section>
+  <% } %>
+  <%- include('../partials/tileSection', { id: 'home-jobs', title: "Offres d'emploi", href: '/offres', posts: offers }) %>
+  <%- include('../partials/tileSection', { id: 'home-internships', title: 'Stages', href: '/offres?contrat=Stage', posts: internships }) %>
+
+  <section class="relative overflow-hidden rounded-[28px] border border-line bg-gradient-to-br from-white via-white to-brand-100 px-4 py-8 shadow-card sm:px-8" aria-labelledby="home-community">
+    <div class="text-center">
+      <span class="inline-block rounded-full border border-line bg-white px-3.5 py-1.5 text-[11.5px] font-bold uppercase tracking-widest text-brand-600">Notre communauté</span>
+      <h2 id="home-community" class="mt-3 text-[22px] font-bold leading-tight sm:text-[32px]">Le réseau social de l'emploi au Sénégal</h2>
+      <p class="mt-2 text-[14.5px] text-gray-600">Échangez avec les candidats et les recruteurs, et soyez informé en premier des nouvelles offres.</p>
+    </div>
+    <div class="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <% [
+        ['/communaute', 'chat', 'bg-[#1877f2]', "Fil d'actualité", 'Offres, réussites et conseils', 'Voir le fil', ''],
+        ['/reseau', 'users', 'bg-[#0a66c2]', 'Mon réseau', 'Suivez les recruteurs', 'Développer', 'Connectez-vous pour suivre des recruteurs et des candidats.'],
+        ['/publier/recherche-emploi', 'search', 'bg-ink', 'Je cherche un emploi', 'Présentez-vous aux recruteurs', 'Publier', "Connectez-vous pour publier votre recherche d'emploi."],
+        ['/cv/creer', 'document', 'bg-senegal-green', 'Mon CV', '7 modèles gratuits en PDF', 'Créer mon CV', 'Connectez-vous pour créer votre CV.'],
+      ].filter(([href]) => !(href === '/publier/recherche-emploi' && currentUser && currentUser.role !== 'candidate')).forEach(([href, ic, bg, label, text, cta, login]) => { %>
+        <a href="<%= href %>" <%- login ? loginAttr(currentUser, login) : '' %> class="flex flex-col rounded-2xl border border-line bg-white p-3.5 shadow-card transition hover:-translate-y-0.5 sm:p-4">
+          <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-white <%= bg %>"><%- icon(ic, 'w-6 h-6') %></span>
+          <span class="mt-3 text-[16px] font-extrabold leading-tight text-brand-600 sm:text-[20px]"><%= label %></span>
+          <span class="mt-1 text-[13px] text-gray-600"><%= text %></span>
+          <span class="mt-auto inline-flex items-center gap-1.5 pt-3 text-[12.5px] font-bold text-brand-600"><%= cta %> <%- icon('arrowRight', 'w-3.5 h-3.5') %></span>
+        </a>
+      <% }) %>
+    </div>
+  </section>
+
+  <%- include('../partials/cvReels', { items: cvSlider }) %>
+  <%- include('../partials/tileSection', { id: 'home-events', title: 'Concours et événements', href: '/evenements', posts: events }) %>
+  <%- include('../partials/tileSection', { id: 'home-advice', title: 'Conseils carrière', href: '/communaute', posts: advice }) %>
 </div>

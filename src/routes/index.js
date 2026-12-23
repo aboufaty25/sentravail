@@ -32,6 +32,7 @@ const brandingUpload = handleUploadErrors(brandingImageUpload.fields([{ name: 'i
 const router = express.Router();
 
 router.get('/', pages.home);
+router.get('/communaute', pages.community);
 
 // Health check (uptime monitoring): app + database
 router.get('/sante', async (req, res) => {

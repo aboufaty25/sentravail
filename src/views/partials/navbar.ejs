@@ -1,69 +1,95 @@
 <%
-  const tabs = [
-    { key: 'home', href: '/', icon: 'home', label: 'Accueil' },
-    { key: 'jobs', href: '/offres', icon: 'briefcase', label: 'Offres' },
-    { key: 'events', href: '/evenements', icon: 'calendar', label: 'Événements' },
-    { key: 'network', href: '/reseau', icon: 'users', label: 'Réseau' },
-    { key: 'notifications', href: '/notifications', icon: 'bell', label: 'Notifications' },
-    { key: 'menu', href: '/menu', icon: 'menu', label: 'Menu' },
+  // Same header for everyone; for visitors, members-only entries open the login window.
+  const nav = [
+    { key: 'home', href: '/', label: 'Accueil' },
+    { key: 'jobs', href: '/offres', label: 'Emploi', icon: 'briefcase', hint: 'CDI, CDD, missions' },
+    { key: 'internships', href: '/offres?contrat=Stage', label: 'Stages', icon: 'document', hint: 'Pour étudiants et débutants' },
+    { key: 'events', href: '/evenements', label: 'Concours', icon: 'calendar', hint: 'Concours, salons, formations' },
+    { key: 'community', href: '/communaute', label: 'Communauté', icon: 'users', hint: 'Le fil des candidats et recruteurs' },
   ];
-  // Same tabs for everyone; for visitors, members-only sections open the login window.
-  const LOGIN = { network: 'Connectez-vous pour suivre des recruteurs et des candidats.', notifications: 'Connectez-vous pour recevoir vos notifications.' };
-  const shownTabs = tabs;
+  const PUBLISH_LOGIN = "Connectez-vous pour publier une offre, une recherche d'emploi ou un événement.";
+  const NOTIF_LOGIN = 'Connectez-vous pour recevoir vos notifications.';
+  const canPostJobs = !currentUser || currentUser.hasRole('recruiter', 'admin');
+  const publishHref = currentUser && canPostJobs ? '/offres/nouvelle' : '/publier';
+  const publishLabel = canPostJobs ? 'Publier une offre' : 'Publier';
+  const loginHref = `/connexion${currentPath !== '/' ? queryString({ retour: currentPath }) : ''}`;
 %>
-<header id="app-header" class="app-header sticky top-0 z-40 bg-white shadow-sm">
-  <div class="mx-auto flex h-14 max-w-[1280px] items-center gap-2 px-3 lg:px-4">
-    <a href="/" class="flex items-center gap-2 shrink-0" aria-label="SenTravail — Accueil">
+<%# The wrapper has no height, so that the fixed drawer is not trapped in the moving header. %>
+<div x-data="{ drawer: false }" @keydown.escape.window="drawer = false" class="contents">
+<header id="app-header" class="app-header sticky top-0 z-40 border-b border-line bg-white">
+  <div class="mx-auto flex h-16 max-w-[1247px] items-center gap-2 px-4 lg:h-[74px]">
+    <a href="/" class="flex shrink-0 items-center gap-2" aria-label="SenTravail — Accueil">
       <% if (brand.customLogo) { %>
-        <img src="<%= brand.logo %>" alt="SenTravail" class="h-9 w-auto max-w-[180px] object-contain lg:h-10">
+        <img src="<%= brand.logo %>" alt="SenTravail" class="h-10 w-auto max-w-[170px] object-contain lg:h-[46px] lg:max-w-[200px]">
       <% } else { %>
-        <img src="<%= brand.customIcon ? brand.icon192 : '/icons/logo.svg' %>" alt="" class="hidden lg:block w-10 h-10 rounded-xl">
-        <span class="lg:hidden text-[26px] font-extrabold tracking-tight text-brand-600">sentravail</span>
+        <img src="<%= brand.customIcon ? brand.icon192 : '/icons/logo.svg' %>" alt="" class="hidden lg:block h-10 w-10 rounded-xl">
+        <span class="text-[24px] font-extrabold tracking-tight text-brand-600">sentravail</span>
       <% } %>
     </a>
-    <form action="/recherche" method="get" class="hidden lg:block w-60" role="search">
-      <label class="relative block">
-        <span class="sr-only">Rechercher sur SenTravail</span>
-        <span class="absolute inset-y-0 left-3 flex items-center text-gray-500"><%- icon('search', 'w-4 h-4') %></span>
-        <input name="q" type="search" placeholder="Rechercher sur SenTravail" class="w-full rounded-full bg-gray-100 py-2 pl-9 pr-3 text-[15px] focus:outline-none focus:ring-2 focus:ring-brand-200">
-      </label>
-    </form>
 
-    <nav class="hidden lg:flex flex-1 justify-center gap-1 px-6" aria-label="Navigation principale">
-      <% shownTabs.filter(t => t.key !== 'menu').forEach(t => { %>
-        <a href="<%= t.href %>" <%- LOGIN[t.key] ? loginAttr(currentUser, LOGIN[t.key]) : '' %> class="tab-link max-w-[110px] h-14 <%= activeTab === t.key ? 'is-active' : '' %>" title="<%= t.label %>" aria-label="<%= t.label %>" <%= activeTab === t.key ? 'aria-current=page' : '' %>>
-          <span class="relative"><%- icon(t.icon, 'w-7 h-7') %><% if (t.key === 'notifications') { %><span data-notif-badge class="absolute -right-1 -top-1 min-w-[20px] rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white <%= unseenNotifications ? '' : 'hidden' %>"><%= unseenNotifications > 99 ? '99+' : unseenNotifications %></span><% } %></span>
-        </a>
+    <nav class="ml-8 hidden items-center gap-1 lg:flex" aria-label="Navigation principale">
+      <% nav.forEach(t => { %>
+        <a href="<%= t.href %>" class="rounded-lg px-3 py-2 text-[15px] hover:text-brand-600 xl:px-4 <%= activeTab === t.key ? 'font-bold text-brand-600' : 'font-semibold text-ink' %>" <%= activeTab === t.key ? 'aria-current=page' : '' %>><%= t.label %></a>
       <% }) %>
     </nav>
 
-    <div class="ml-auto flex items-center gap-2">
+    <div class="ml-auto flex items-center gap-1 lg:gap-2">
+      <a href="/recherche" class="icon-btn" aria-label="Rechercher" title="Rechercher"><%- icon('search', 'w-[22px] h-[22px]') %></a>
       <% if (currentUser) { %>
-        <a href="/publier" class="icon-btn" title="Publier" aria-label="Publier"><%- icon('plus', 'w-5 h-5') %></a>
-        <a href="/recherche" class="icon-btn lg:hidden" aria-label="Rechercher"><%- icon('search', 'w-5 h-5') %></a>
-        <a href="/notifications" class="icon-btn relative" aria-label="Notifications"><%- icon('bell', 'w-5 h-5') %><span data-notif-badge class="absolute -right-1 -top-1 min-w-[20px] rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white <%= unseenNotifications ? '' : 'hidden' %>"><%= unseenNotifications > 99 ? '99+' : unseenNotifications %></span></a>
-        <div class="relative hidden lg:block" x-data="{ open: false }" @keydown.escape="open = false">
-          <button type="button" @click="open = !open" class="block rounded-full" aria-label="Mon compte" :aria-expanded="open">
-            <%- avatar(currentUser, 'w-10 h-10') %>
-          </button>
-          <div x-cloak x-show="open" @click.outside="open = false" x-transition.origin.top.right class="absolute right-0 mt-2 w-80 rounded-lg bg-white p-2 shadow-xl ring-1 ring-black/5">
+        <a href="/notifications" class="icon-btn relative" aria-label="Notifications" title="Notifications"><%- icon('bell', 'w-[22px] h-[22px]') %><span data-notif-badge class="absolute -right-0.5 -top-0.5 min-w-[20px] rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white <%= unseenNotifications ? '' : 'hidden' %>"><%= unseenNotifications > 99 ? '99+' : unseenNotifications %></span></a>
+      <% } %>
+      <a href="<%= publishHref %>" <%- loginAttr(currentUser, PUBLISH_LOGIN) %> class="btn-primary hidden !py-2.5 text-[13px] lg:inline-flex"><%- icon('plus', 'w-4 h-4') %> <%= publishLabel %></a>
+      <% if (currentUser) { %>
+        <div class="relative ml-1 hidden lg:block" x-data="{ open: false }" @keydown.escape="open = false">
+          <button type="button" @click="open = !open" class="block rounded-full" aria-label="Mon compte" :aria-expanded="open"><%- avatar(currentUser, 'w-10 h-10') %></button>
+          <div x-cloak x-show="open" @click.outside="open = false" x-transition.origin.top.right class="absolute right-0 mt-2 max-h-[80vh] w-80 overflow-y-auto rounded-2xl border border-line bg-white p-2 shadow-xl">
             <%- include('menuList', { compact: true }) %>
           </div>
         </div>
       <% } else { %>
-        <button type="button" class="icon-btn" title="Publier" aria-label="Publier" data-login="Connectez-vous pour publier une offre, une recherche d'emploi ou un événement."><%- icon('plus', 'w-5 h-5') %></button>
-        <a href="/recherche" class="icon-btn lg:hidden" aria-label="Rechercher"><%- icon('search', 'w-5 h-5') %></a>
-        <a href="/notifications" class="icon-btn relative" aria-label="Notifications" data-login="Connectez-vous pour recevoir vos notifications."><%- icon('bell', 'w-5 h-5') %></a>
-        <a href="/connexion<%= currentPath !== '/' ? queryString({ retour: currentPath }) : '' %>" class="hidden lg:block rounded-full" aria-label="Se connecter" title="Se connecter"><%- guestAvatar('w-10 h-10') %></a>
+        <a href="<%= loginHref %>" class="hidden rounded-lg px-3 py-2 text-[13px] font-bold text-brand-600 hover:bg-brand-50 lg:block">Connexion</a>
       <% } %>
+      <button type="button" class="icon-btn lg:hidden" aria-label="Menu" @click="drawer = true" :aria-expanded="drawer"><%- icon('menu', 'w-[22px] h-[22px]') %></button>
     </div>
   </div>
 
-  <nav class="lg:hidden flex border-t border-gray-200 bg-white" aria-label="Onglets">
-    <% shownTabs.forEach(t => { %>
-      <a href="<%= t.href %>" <%- LOGIN[t.key] ? loginAttr(currentUser, LOGIN[t.key]) : '' %> class="tab-link <%= activeTab === t.key ? 'is-active' : '' %>" aria-label="<%= t.label %>" <%= activeTab === t.key ? 'aria-current=page' : '' %>>
-        <span class="relative"><%- icon(t.icon, 'w-[26px] h-[26px]') %><% if (t.key === 'notifications') { %><span data-notif-badge class="absolute -right-1 -top-1 min-w-[20px] rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white <%= unseenNotifications ? '' : 'hidden' %>"><%= unseenNotifications > 99 ? '99+' : unseenNotifications %></span><% } %></span>
-      </a>
+  <nav class="flex gap-1.5 overflow-x-auto border-t border-line bg-white px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden" aria-label="Rubriques">
+    <% nav.slice(1).forEach(t => { %>
+      <a href="<%= t.href %>" class="chip <%= activeTab === t.key ? 'is-active' : '' %>" <%= activeTab === t.key ? 'aria-current=page' : '' %>><%= t.label %></a>
     <% }) %>
   </nav>
 </header>
+
+<%# Mobile menu: slides in from the right. %>
+<div class="lg:hidden">
+  <div x-cloak x-show="drawer" x-transition.opacity class="fixed inset-0 z-50 bg-black/50" @click="drawer = false"></div>
+  <div x-cloak x-show="drawer" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+    x-transition:leave="transition ease-in duration-150" x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+    class="fixed inset-y-0 right-0 z-50 w-[86%] max-w-[360px] overflow-y-auto overscroll-contain bg-white p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="mb-3 flex items-center justify-between">
+      <% if (brand.customLogo) { %><img src="<%= brand.logo %>" alt="" class="h-9 w-auto max-w-[160px] object-contain"><% } else { %><span class="text-[22px] font-extrabold tracking-tight text-brand-600">sentravail</span><% } %>
+      <button type="button" class="icon-btn" @click="drawer = false" aria-label="Fermer le menu"><%- icon('x', 'w-5 h-5') %></button>
+    </div>
+    <nav class="space-y-1" aria-label="Menu principal">
+      <% nav.slice(1).forEach(t => { %>
+        <a href="<%= t.href %>" class="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-brand-50">
+          <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><%- icon(t.icon, 'w-5 h-5') %></span>
+          <span><span class="block text-[15px] font-bold"><%= t.label %></span><span class="block text-xs text-gray-500"><%= t.hint %></span></span>
+        </a>
+      <% }) %>
+    </nav>
+    <a href="<%= publishHref %>" <%- loginAttr(currentUser, PUBLISH_LOGIN) %> @click="drawer = false" class="btn-primary mt-3 w-full !py-3"><%- icon('plus', 'w-4 h-4') %> <%= publishLabel %></a>
+    <% if (!currentUser) { %>
+      <div class="mt-2 grid grid-cols-2 gap-2"><a href="<%= loginHref %>" class="btn-light !py-3">Connexion</a><a href="/inscription" class="btn-light !py-3">Inscription</a></div>
+    <% } %>
+    <div class="mt-3 border-t border-line pt-2">
+      <a href="/reseau" <%- loginAttr(currentUser, 'Connectez-vous pour suivre des recruteurs et des candidats.') %> @click="drawer = false" class="menu-item"><span class="text-brand-600"><%- icon('users') %></span> Mon réseau</a>
+      <a href="/notifications" <%- loginAttr(currentUser, NOTIF_LOGIN) %> @click="drawer = false" class="menu-item"><span class="text-brand-600"><%- icon('bell') %></span> Notifications</a>
+      <%- include('menuList', { compact: true }) %>
+    </div>
+    <p class="mt-3 border-t border-line pt-3 text-xs leading-6 text-gray-500">
+      <a href="/a-propos" class="hover:underline">À propos</a> · <a href="/contact" class="hover:underline">Contact</a> · <a href="/confidentialite" class="hover:underline">Confidentialité</a> · <a href="/conditions" class="hover:underline">Conditions</a>
+    </p>
+  </div>
+</div>
+</div>

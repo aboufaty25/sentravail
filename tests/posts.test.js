@@ -349,7 +349,7 @@ describe('Feed', () => {
   test('is ordered by score and paginated (page size 3) without duplicates', async () => {
     // Viewed by Alice: Bob's pending post must not appear.
     // Scores: frais 21/4^1.5=2.63 · vieux 201/32^1.5=1.11 · moyen 4/7^1.5=0.22 · récent 1/3^1.5=0.19 · ancien ≈0.001
-    const p1 = await aliceSession.agent.get('/');
+    const p1 = await aliceSession.agent.get('/communaute');
     const since = p1.text.match(/since=(\d+)/)[1];
     const p2 = await aliceSession.agent.get(`/fil?page=2&since=${since}`);
     const texts = (html) => [...html.matchAll(/<p x-ref="t"[^>]*>([^<]+)<\/p>/g)].map((m) => m[1]);
@@ -361,7 +361,7 @@ describe('Feed', () => {
   });
 
   test('posts created after the first page do not shift later pages', async () => {
-    const p1 = await bobSession.agent.get('/');
+    const p1 = await bobSession.agent.get('/communaute');
     const since = p1.text.match(/since=(\d+)/)[1];
     await Post.create({ type: 'advice', title: 'Conseil', authorId: alice.id, text: 'tout nouveau', score: 99 });
     const p2 = await bobSession.agent.get(`/fil?page=2&since=${since}`);
@@ -378,9 +378,9 @@ describe('Feed', () => {
   test('posts of banned users disappear', async () => {
     const mallory = await createUser({ email: 'mallory@ex.com' });
     const p = await Post.create({ type: 'advice', title: 'Conseil', authorId: mallory.id, text: 'spam spam', score: 1000 });
-    expect((await bobSession.agent.get('/')).text).toContain('spam spam');
+    expect((await bobSession.agent.get('/communaute')).text).toContain('spam spam');
     await mallory.update({ isBanned: true });
-    expect((await bobSession.agent.get('/')).text).not.toContain('spam spam');
+    expect((await bobSession.agent.get('/communaute')).text).not.toContain('spam spam');
     expect((await request(app).get(`/publications/${p.id}`)).status).toBe(404);
   });
 

@@ -1,0 +1,10 @@
+<%# Titled grid of cards; nothing when empty. title, href, posts, id %>
+<% if (posts.length) { %>
+<section aria-labelledby="<%= id %>">
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <h2 id="<%= id %>" class="section-title"><%= title %></h2>
+    <a href="<%= href %>" class="see-all">Voir tout <%- icon('arrowRight', 'w-3.5 h-3.5') %></a>
+  </div>
+  <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-[18px] lg:grid-cols-4"><% posts.forEach(post => { %><%- include('tile', { post }) %><% }) %></div>
+</section>
+<% } %>

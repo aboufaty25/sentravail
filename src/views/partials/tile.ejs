@@ -1,0 +1,42 @@
+<%# Grid card of the site: offer, event or career tip.
+    post: publication; badge (optional): label of the pill. %>
+<%
+  const j = post.job;
+  const d = post.details || {};
+  const premium = !!j && isPremium(post);
+  const href = j ? j.url : `/publications/${post.id}`;
+  const heading = j ? j.title : post.title;
+  const picture = j ? j.image : (post.mediaUrls || [])[0];
+  const pill = post.type === 'event' ? (EVENT_KINDS[d.eventKind] || 'Événement') : post.type === 'advice' ? 'Conseil' : j.contractType === 'Stage' ? 'Stage' : "Offre d'emploi";
+  const place = j ? j.location : post.city;
+  const date = post.type === 'event' ? post.eventDate : post.createdAt;
+  const org = j ? j.companyName : post.type === 'advice' ? post.author.fullName : '';
+  // The badge belongs to the account that published: shown for a recruiter's own company only.
+  const verified = j ? post.author.isVerified && post.author.role === 'recruiter' && j.companyName === (post.author.companyName || post.author.firstName) : post.author.isVerified;
+%>
+<a href="<%= href %>" data-post-type="<%= post.type %>" class="tile <%= premium ? 'is-premium' : '' %>">
+  <span class="relative block aspect-[16/9] w-full shrink-0 overflow-hidden bg-brand-50">
+    <% if (picture) { %>
+      <img src="<%= imageUrl(picture, 600) %>" alt="<%= heading %>" loading="lazy" decoding="async" class="h-full w-full object-cover">
+    <% } else if (j && j.companyLogo) { %>
+      <span class="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-50 to-white p-5 pb-8"><img src="<%= imageUrl(j.companyLogo, 300) %>" alt="" loading="lazy" decoding="async" class="max-h-full max-w-[70%] object-contain"></span>
+    <% } else { %>
+      <span class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0a0e3d] via-brand-600 to-[#3b46a8] pb-5 text-white/90 sm:pb-0" aria-hidden="true"><%- icon(post.type === 'event' ? 'calendar' : post.type === 'advice' ? 'document' : 'briefcase', 'w-10 h-10 sm:w-12 sm:h-12') %></span>
+    <% } %>
+    <% if (premium) { %><span class="pill-premium absolute bottom-2.5 right-2.5" title="À la une"><%- icon('crown', 'w-3.5 h-3.5') %> Premium</span>
+    <% } else { %><span class="pill-brand absolute bottom-2.5 right-2.5"><%= pill %></span><% } %>
+  </span>
+  <span class="flex flex-1 flex-col p-3 sm:p-3.5">
+    <% if (org) { %>
+      <span class="mb-3 flex items-center gap-2.5">
+        <% if (j) { %><%- include('companyLogo', { job: j, size: 'w-10 h-10' }) %><% } else { %><%- avatar(post.author, 'w-10 h-10') %><% } %>
+        <span class="flex min-w-0 items-center gap-1 text-[13px] font-bold text-brand-600"><span class="truncate"><%= org %></span><% if (verified) { %><%- verifiedBadge('w-4 h-4') %><% } %></span>
+      </span>
+    <% } %>
+    <strong data-tile-title class="mb-2 line-clamp-3 text-[14px] font-bold leading-[1.3] text-ink sm:line-clamp-2 sm:text-[15.5px]"><%= heading %></strong>
+    <span class="mt-auto flex flex-col gap-1.5 border-t border-dashed border-line pt-2.5 text-[12.5px] font-medium text-gray-600 sm:flex-row sm:flex-wrap sm:gap-x-3">
+      <% if (place) { %><span class="inline-flex min-w-0 items-center gap-1.5"><%- icon('pin', 'w-3.5 h-3.5 shrink-0 text-gray-400') %> <%= place %></span><% } %>
+      <span class="inline-flex items-center gap-1.5"><%- icon('calendar', 'w-3.5 h-3.5 shrink-0 text-gray-400') %> <%= shortDate(date) %></span>
+    </span>
+  </span>
+</a>

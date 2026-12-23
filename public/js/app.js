@@ -186,6 +186,41 @@
     const dir = btn.hasAttribute('data-reels-next') ? 1 : -1;
     track.scrollBy({ left: dir * Math.max(200, track.clientWidth * 0.8), behavior: 'smooth' });
   });
+  // Home "Premium" slider: one dot per screenful.
+  function watchSlider(root) {
+    const track = root.querySelector('[data-slider-track]');
+    const dots = root.querySelector('[data-slider-dots]');
+    if (!track || !dots) return;
+    const paint = () => {
+      const active = Math.round(track.scrollLeft / track.clientWidth);
+      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
+      [...dots.children].forEach((d, i, all) => d.classList.toggle('is-active', i === (atEnd ? all.length - 1 : active)));
+    };
+    const build = () => {
+      const n = Math.ceil((track.scrollWidth - 8) / track.clientWidth);
+      dots.replaceChildren(...(n < 2 ? [] : Array.from({ length: n }, (_, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'slider-dot';
+        b.setAttribute('aria-label', `Offres premium, partie ${i + 1}`);
+        b.addEventListener('click', () => track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' }));
+        return b;
+      })));
+      paint();
+    };
+    track.addEventListener('scroll', paint, { passive: true });
+    window.addEventListener('resize', build);
+    build();
+  }
+  document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-slider]').forEach(watchSlider));
+
+  // "Copier" button of the share row.
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest && e.target.closest('[data-copy]');
+    if (!btn) return;
+    try { await navigator.clipboard.writeText(btn.dataset.copy); toast('Lien copié.'); } catch (_) { window.prompt('Copiez ce lien :', btn.dataset.copy); }
+  });
+
   function updateReelArrows(track) {
     const root = track.closest('[data-reels]');
     if (!root) return;

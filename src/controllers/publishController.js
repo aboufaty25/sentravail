@@ -81,7 +81,7 @@ async function create(req, res) {
     return res.redirect(`/publications/${post.id}`);
   }
   req.flash('success', 'Publication partagée.');
-  return res.redirect(`/?nouveau=${post.id}`);
+  return res.redirect(`/communaute?nouveau=${post.id}`);
 }
 
 module.exports = { choose, form, create };

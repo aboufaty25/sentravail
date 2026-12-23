@@ -186,9 +186,20 @@ async function findVisiblePost(id, viewer) {
   return (await canViewAsync(post, viewer)) ? post : null;
 }
 
+// Latest public publications of one type (home page grids). With `since`, events from that day on, soonest first.
+async function latest(type, { limit = 4, since } = {}) {
+  const rows = await Post.findAll({
+    where: { ...broadcastWhere(), type, ...(since ? { eventDate: { [Op.gte]: since } } : {}) },
+    include: postInclude(),
+    order: since ? [['eventDate', 'ASC'], ['id', 'ASC']] : [['createdAt', 'DESC'], ['id', 'DESC']],
+    limit: limit * 2,
+  });
+  return rows.filter((p) => !p.author.isBanned).slice(0, limit);
+}
+
 // Short label of a publication for notifications and emails.
 function snippet(post) {
   return post?.title || post?.job?.title || post?.text || '';
 }
 
-module.exports = { snippet, REACTIONS, postInclude, AUTHOR_ATTRS, canView, canViewAsync, canDelete, visibleWhere, feedWhere, broadcastWhere, authorPostsWhere, hydrate, feedPage, findVisiblePost };
+module.exports = { snippet, latest, REACTIONS, postInclude, AUTHOR_ATTRS, canView, canViewAsync, canDelete, visibleWhere, feedWhere, broadcastWhere, authorPostsWhere, hydrate, feedPage, findVisiblePost };

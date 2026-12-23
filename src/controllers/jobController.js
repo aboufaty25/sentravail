@@ -153,10 +153,13 @@ async function show(req, res, next) {
     const pending = await Application.findOne({ where: { jobPostId: post.id, status: 'opened_mail', ...mine }, order: [['id', 'DESC']] });
     if (pending) pendingApplicationId = pending.id;
   }
-  const [similarPosts, cvSlider] = await Promise.all([jobs.similar(post, 6), require('../services/cvShowcase').slider()]);
+  const [similarPosts, cvSlider, premium] = await Promise.all([jobs.similar(post, 4), require('../services/cvShowcase').slider(), jobs.featuredJobs(req.user, 6)]);
   return res.render('pages/jobs/show', {
     similarPosts,
     cvSlider,
+    premium: premium.filter((p) => p.id !== post.id).slice(0, 5),
+    activeTab: j.contractType === 'Stage' ? 'internships' : 'jobs',
+    fluid: true,
     pendingApplicationId,
     autoApply: req.query.postuler === '1' && !pendingApplicationId,
     title: `${j.title} — ${j.companyName} (${j.location})`,
@@ -316,15 +319,14 @@ async function destroy(req, res) {
 async function index(req, res) {
   const filters = searchSchema.parse(req.query);
   const result = await jobs.search(filters, req.user);
-  const locals = { ...result, filters, page: filters.page, CITIES, SECTORS, CONTRACT_TYPES };
-  if (req.get('HX-Request') && filters.page > 1) {
-    return res.render('partials/jobResults', { layout: false, ...locals });
-  }
+  const pages = Math.max(1, Math.ceil(result.total / jobs.SEARCH_PAGE_SIZE));
+  const locals = { ...result, filters, page: filters.page, pages, premium: await jobs.featuredJobs(req.user, 5), CITIES, SECTORS, CONTRACT_TYPES };
   const parts = [filters.q, filters.contrat, filters.secteur, filters.ville && `à ${filters.ville}`].filter(Boolean);
   return res.render('pages/jobs/index', {
     title: parts.length ? `Offres d'emploi : ${parts.join(' · ')}` : "Offres d'emploi au Sénégal",
     metaDescription: `${result.total} offres d'emploi au Sénégal${filters.ville ? ` à ${filters.ville}` : ''} : CDI, CDD, stages… Postulez gratuitement sur SenTravail.`,
-    activeTab: 'jobs',
+    activeTab: filters.contrat === 'Stage' ? 'internships' : 'jobs',
+    fluid: true,
     ...locals,
   });
 }

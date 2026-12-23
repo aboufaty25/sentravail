@@ -1,0 +1,4 @@
+<%# items: [[href, label], …]; the last one is the current page. %>
+<nav class="flex flex-wrap items-center gap-x-2 py-3 text-[13px] text-gray-500" aria-label="Fil d'Ariane">
+  <% items.forEach(([href, label], i) => { %><% if (i) { %><span aria-hidden="true">›</span><% } %><% if (href) { %><a href="<%= href %>" class="font-semibold hover:text-brand-600"><%= label %></a><% } else { %><span class="max-w-[260px] truncate" aria-current="page"><%= label %></span><% } %><% }) %>
+</nav>

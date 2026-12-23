@@ -47,7 +47,7 @@ describe('New accounts', () => {
     const s = await loginAs(u);
     const res = await publish(s, 'recrute', hired('Caissier'));
     expect(res.status).toBe(302);
-    expect(res.headers.location).toMatch(/^\/\?nouveau=\d+$/);
+    expect(res.headers.location).toMatch(/^\/communaute\?nouveau=\d+$/);
     const p = await Post.findOne({ where: { authorId: u.id } });
     expect([p.status, p.moderationReason]).toEqual(['published', null]);
     expect((await request(app).get(`/publications/${p.id}`)).status).toBe(200);

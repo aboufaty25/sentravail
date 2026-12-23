@@ -29,7 +29,7 @@ describe('Registration', () => {
     expect(user.username).toBe('aissatou-fall');
     expect(user.passwordHash).not.toBe('motdepasse1');
 
-    const home = await agent.get('/');
+    const home = await agent.get('/communaute');
     expect(home.text).toContain('Quoi de neuf dans votre recherche d');
   });
 

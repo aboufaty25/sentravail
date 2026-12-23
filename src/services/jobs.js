@@ -6,7 +6,7 @@ const { slugify } = require('../utils/text');
 const posts = require('./posts');
 const { todayUtc } = require('../validators/job');
 
-const SEARCH_PAGE_SIZE = 10;
+const SEARCH_PAGE_SIZE = 12; // full rows of 2, 3 or 4 cards
 
 // "/offres/comptable-dakar-k3x9q2"
 function buildSlug(title, location) {

@@ -87,8 +87,8 @@ function manifest() {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#f0f2f5',
-    theme_color: '#1668e3',
+    background_color: '#f5f6fb',
+    theme_color: '#141b66',
     categories: ['business', 'social', 'productivity'],
     icons,
     shortcuts: [

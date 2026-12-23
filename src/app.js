@@ -112,6 +112,7 @@ app.get('/favicon.ico', branding.refresh, (req, res) => {
 });
 app.use('/uploads', express.static(env.uploadDir, uploadOpts));
 app.use('/vendor/htmx', express.static(path.join(root, 'node_modules/htmx.org/dist'), staticOpts));
+app.use('/vendor/fonts', express.static(path.join(root, 'node_modules/@fontsource-variable/plus-jakarta-sans/files'), staticOpts));
 app.use('/vendor/alpine', express.static(path.join(root, 'node_modules/alpinejs/dist'), staticOpts));
 // pdf.js (live CV preview): only the two files needed.
 app.get(/^\/vendor\/pdfjs\/(pdf\.min\.mjs|pdf\.worker\.min\.mjs)$/, (req, res) => {
@@ -144,6 +145,7 @@ app.use((req, res, next) => {
     activeTab: null,
     noAds: false,
     wide: false,
+    fluid: false, // full-width page that lays out its own columns
     assetVersion,
     // AdSense (admin settings, .env as fallback)
     ...(() => { const a = adsConfig.current(); return { adsEnabled: a.enabled, adsClient: a.client, adSlots: a.slots }; })(),

@@ -30,6 +30,8 @@ async function index(req, res) {
     metaDescription: 'Salons de recrutement, concours, journées portes ouvertes et formations au Sénégal.',
     canonical: `${env.APP_URL}/evenements`,
     activeTab: 'events',
+    fluid: true,
+    premium: await require('../services/jobs').featuredJobs(req.user, 5),
     posts: await posts.hydrate(list, req.user),
     ville,
     type,

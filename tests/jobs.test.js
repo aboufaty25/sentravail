@@ -74,7 +74,7 @@ describe('Publishing jobs', () => {
     expect(recruiter.companyLogo).toBeFalsy(); // the offer image is not the company logo
 
     // Feed: large image, title below; offer page: link preview with the image and the offer URL.
-    const home = await rec.agent.get('/');
+    const home = await rec.agent.get('/communaute');
     expect(home.text).toContain(`<img src="${job.image}" alt="Comptable confirmé`);
     const page = await request(app).get(`/offres/${job.slug}`);
     expect(page.text).toContain(`<meta property="og:image" content="http://localhost:3000${job.image}">`);
@@ -259,7 +259,7 @@ describe('Job page', () => {
     const page = await request(app).get(`/offres/${job.slug}`);
     expect(page.text).not.toContain('data-apply-bar');
     expect(page.text).toContain('Offres similaires');
-    expect(page.text).toContain('grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3');
+    expect(page.text).toContain('grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-[18px] lg:grid-cols-4');
     const similar = page.text.slice(page.text.indexOf('Offres similaires'));
     expect(similar).toContain('Aide comptable');
     expect(similar).not.toContain('Infirmier');
@@ -329,7 +329,7 @@ describe('Search', () => {
     await mk(admin, { title: 'Officielle à la une', isOfficial: true }, { isFeatured: true, featuredUntil: new Date(Date.now() + 86_400_000) });
   });
 
-  const titles = (html) => [...html.matchAll(/class="mt-0\.5 block text-\[17px\][^"]*">([^<]+)<\/a>/g)].map((m) => m[1]);
+  const titles = (html) => [...html.matchAll(/data-tile-title[^>]*>([^<]+)<\/strong>/g)].map((m) => m[1]);
 
   test('lists active jobs only, featured first', async () => {
     const res = await request(app).get('/offres');
@@ -362,7 +362,7 @@ describe('Search', () => {
 
 describe('Featured jobs in the feed', () => {
   test('featured jobs are pinned on top of the feed, once', async () => {
-    const res = await cand.agent.get('/');
+    const res = await cand.agent.get('/communaute');
     // Count rendered job titles (the title also appears inside the Postuler button handler).
     const titleLinks = res.text.match(/>Officielle à la une<\/a>/g) || [];
     expect(titleLinks).toHaveLength(1);
@@ -381,7 +381,7 @@ describe('Featured jobs in the feed', () => {
     await make('Admin récente', admin, 5);
     await make('Admin clôturée', admin, 1, { deadline: '2020-01-01' });
     await make('Recruteur toute neuve', recruiter, 0);
-    const home = (await request(app).get('/')).text;
+    const home = (await request(app).get('/communaute')).text;
     const at = (t) => home.indexOf(`>${t}<`);
     expect(at('Admin récente')).toBeGreaterThan(-1);
     expect(at('Admin récente')).toBeLessThan(at('Admin ancienne'));
@@ -421,7 +421,7 @@ describe('Featured jobs in the feed', () => {
     await make('Une recruteur mise en avant', recruiter, 120, { isFeatured: true, featuredUntil: new Date(Date.now() + 86_400_000), featureStatus: 'approved' });
     await make('Admin plus récente', admin, 10);
     await make('Recruteur non mise en avant', recruiter, 0);
-    const home = (await request(app).get('/')).text;
+    const home = (await request(app).get('/communaute')).text;
     const at = (t) => home.indexOf(`>${t}<`);
     expect(at('Admin plus récente')).toBeGreaterThan(-1);
     expect(at('Admin plus récente')).toBeLessThan(at('Une recruteur mise en avant'));

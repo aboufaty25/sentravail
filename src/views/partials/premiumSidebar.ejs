@@ -1,0 +1,23 @@
+<%# Right column of the list and offer pages: create a CV, then the premium offers. %>
+<div class="space-y-4">
+  <a href="/cv/creer" <%- loginAttr(currentUser, 'Connectez-vous pour créer votre CV.') %> class="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-emerald-100/70 p-3 shadow-card">
+    <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-senegal-green text-white"><%- icon('document', 'w-5 h-5') %></span>
+    <span class="min-w-0 flex-1"><span class="block text-[14px] font-bold text-emerald-900">Créez votre CV gratuitement</span><span class="block text-xs text-emerald-800">7 modèles, téléchargement en PDF</span></span>
+    <span class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-senegal-green"><%- icon('arrowRight', 'w-3.5 h-3.5') %></span>
+  </a>
+  <% if (premium.length) { %>
+  <section class="rounded-2xl border border-line bg-white p-4 shadow-card" aria-labelledby="premium-side">
+    <h2 id="premium-side" class="mb-3 flex items-center gap-2 text-[16px] font-bold uppercase text-orange-600"><span class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-premium-from to-premium-to text-white"><%- icon('crown', 'w-3.5 h-3.5') %></span> Premium</h2>
+    <ul class="space-y-3">
+      <% premium.forEach(p => { const j = p.job; %>
+        <li><a href="<%= j.url %>" class="tile is-premium !flex-row gap-3 !rounded-xl p-2">
+          <span class="flex h-[84px] w-[112px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-brand-50">
+            <% if (j.image) { %><img src="<%= imageUrl(j.image, 300) %>" alt="" loading="lazy" class="h-full w-full object-cover"><% } else { %><%- include('companyLogo', { job: j, size: 'w-12 h-12' }) %><% } %>
+          </span>
+          <span class="min-w-0 flex-1"><span class="line-clamp-3 text-[13.5px] font-bold leading-snug"><%= j.title %></span><span class="mt-1 block text-[11.5px] font-medium text-gray-600"><%= j.companyName %> · <%= shortDate(p.createdAt) %></span></span>
+        </a></li>
+      <% }) %>
+    </ul>
+  </section>
+  <% } %>
+</div>

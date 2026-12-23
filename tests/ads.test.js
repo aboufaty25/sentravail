@@ -47,7 +47,7 @@ test('ads load directly (no cookie banner), with early connections to Google', a
 test('one manual ad per page, at the top: feed after the 1st offer only, job page under the title only, none in the side columns', async () => {
   // Walk the whole feed (FEED_PAGE_SIZE is 3 in tests) as infinite scroll does, then count the
   // offers shown before each feed ad.
-  const home = await s.agent.get('/');
+  const home = await s.agent.get('/communaute');
   expect((home.text.match(/data-ad-slot-wrapper/g) || []).length).toBe(1); // no side-column units
   let html = home.text.slice(home.text.indexOf('id="feed"'));
   let next = html.match(/hx-get="(\/fil\?[^"]+)"/);

@@ -14,11 +14,3 @@
   </div>
   <div hx-get="/reseau/suggestions" hx-trigger="intersect once" hx-swap="innerHTML" class="mt-3"><p class="text-sm text-gray-400">Chargement…</p></div>
 </section>
-<footer class="mt-4 px-2 text-xs leading-6 text-gray-500">
-  <a href="/a-propos" class="hover:underline">À propos</a> ·
-  <a href="/contact" class="hover:underline">Contact</a> ·
-  <a href="/confidentialite" class="hover:underline">Confidentialité</a> ·
-  <a href="/conditions" class="hover:underline">Conditions</a>
-  <% if (adsEnabled) { %> · <a href="/confidentialite#cookies" class="hover:underline">Cookies</a><% } %>
-  <p>SenTravail © <%= new Date().getFullYear() %></p>
-</footer>

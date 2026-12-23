@@ -76,9 +76,9 @@ const ICONS = { post_approved: '✅', post_rejected: '⛔', verification_approve
 function emailHtml(title, lines, cta) {
   const body = lines.map((l) => `<p style="margin:0 0 12px">${l}</p>`).join('');
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:auto;color:#111827">
-  <p style="font-size:22px;font-weight:bold;color:#1668e3;margin:0 0 16px">sentravail</p>
+  <p style="font-size:22px;font-weight:bold;color:#141b66;margin:0 0 16px">sentravail</p>
   <h1 style="font-size:18px;margin:0 0 12px">${title}</h1>${body}
-  ${cta ? `<p style="margin:20px 0"><a href="${cta.url}" style="background:#1668e3;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${cta.label}</a></p>` : ''}
+  ${cta ? `<p style="margin:20px 0"><a href="${cta.url}" style="background:#141b66;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${cta.label}</a></p>` : ''}
   <p style="font-size:12px;color:#6b7280;margin-top:24px">Vous recevez cet email car vous avez un compte ou une candidature sur SenTravail.
   Gérer les emails : ${env.APP_URL}/parametres/notifications</p></div>`;
 }

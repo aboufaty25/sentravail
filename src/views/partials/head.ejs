@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title><%= title === 'SenTravail' ? title : `${title} | SenTravail` %></title>
 <meta name="description" content="<%= metaDescription %>">
-<meta name="theme-color" content="#1668e3">
+<meta name="theme-color" content="#141b66">
 <% if (noindex) { %><meta name="robots" content="noindex, nofollow"><% } %>
 <% if (locals.canonical) { %><link rel="canonical" href="<%= canonical %>"><% } %>
 <meta property="og:site_name" content="SenTravail">
@@ -31,6 +31,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="SenTravail">
+<link rel="preload" href="/vendor/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/app.css?v=<%= assetVersion %>">
 <meta name="csrf-token" content="<%= csrfToken %>">
 <script src="/vendor/htmx/htmx.min.js?v=<%= assetVersion %>" defer></script>

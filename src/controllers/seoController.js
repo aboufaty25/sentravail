@@ -52,6 +52,7 @@ async function sitemap(req, res) {
   const urls = [
     { loc: `${base}/`, changefreq: 'daily', priority: '1.0' },
     { loc: `${base}/offres`, changefreq: 'hourly', priority: '0.9' },
+    { loc: `${base}/communaute`, changefreq: 'hourly', priority: '0.6' },
     { loc: `${base}/evenements`, changefreq: 'daily', priority: '0.7' },
     ...['a-propos', 'contact', 'confidentialite', 'conditions'].map((p) => ({ loc: `${base}/${p}`, changefreq: 'monthly', priority: '0.3' })),
     ...jobRows.map((p) => {

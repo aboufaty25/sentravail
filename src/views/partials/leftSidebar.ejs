@@ -1,6 +1,6 @@
 <% if (!currentUser) { %>
 <div class="card overflow-hidden">
-  <div class="h-16 bg-gradient-to-r from-brand-600 to-senegal-green"></div>
+  <div class="h-16 bg-gradient-to-r from-brand-600 to-brand-500"></div>
   <div class="-mt-8 px-4 pb-4 text-center">
     <span class="inline-block rounded-full ring-4 ring-white"><%- guestAvatar('w-16 h-16') %></span>
     <p class="mt-2 font-semibold">Invité</p>
@@ -10,7 +10,7 @@
 </div>
 <% } else { %>
 <div class="card overflow-hidden">
-  <div class="h-16 bg-gradient-to-r from-brand-600 to-senegal-green"></div>
+  <div class="h-16 bg-gradient-to-r from-brand-600 to-brand-500"></div>
   <div class="-mt-8 px-4 pb-4 text-center">
     <a href="/profil/<%= currentUser.username %>" class="inline-block rounded-full ring-4 ring-white"><%- avatar(currentUser, 'w-16 h-16', 'text-xl') %></a>
     <a href="/profil/<%= currentUser.username %>" class="mt-2 block font-semibold hover:underline"><%= currentUser.fullName %></a>

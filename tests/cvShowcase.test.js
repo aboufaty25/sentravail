@@ -71,7 +71,7 @@ test('no prior consent needed, refusal respected; the published copy has no emai
 });
 
 test('slider: at the top of the home feed (before the first offer), at the bottom of offer pages; viewer public', async () => {
-  const home = (await request(app).get('/')).text;
+  const home = (await request(app).get('/communaute')).text;
   expect((home.match(/data-reels>/g) || []).length).toBe(1);
   expect(home.indexOf('data-reels>')).toBeLessThan(home.indexOf('data-post-type="job"'));
   expect(home).toContain('Moussa Sarr');
