@@ -56,6 +56,20 @@ describe('Sections', () => {
     expect((await request(app).get('/sitemap.xml')).text).toContain('/bourses</loc>');
   });
 
+  test('home search: the chosen category filters the results', async () => {
+    await offer('Agent douanes');
+    await offer('Concours douanes', exam);
+    const home = (await request(app).get('/')).text;
+    expect(home).toContain('<select name="rubrique"');
+    const go = async (qs) => titles((await request(app).get(`/offres?${qs}`).redirects(1)).text).sort();
+    expect(await go('rubrique=&q=douanes')).toEqual(['Agent douanes', 'Concours douanes']);
+    expect(await go('rubrique=emploi&q=douanes')).toEqual(['Agent douanes']);
+    expect(await go('rubrique=concours&q=douanes')).toEqual(['Concours douanes']);
+    expect(await go('rubrique=stage&q=douanes')).toEqual([]);
+    expect((await request(app).get('/offres?rubrique=concours&q=')).headers.location).toBe('/concours');
+    expect((await request(app).get('/offres?rubrique=constructor')).status).toBe(200);
+  });
+
   test('announcement pages without contract or sector open; only real jobs carry JobPosting data', async () => {
     const [j, e, g] = [await offer('Comptable'), await offer('Concours douanes', exam), await offer('Bourse Québec', grant)];
     expect((await request(app).get(j.job.url)).text).toContain('"JobPosting"');

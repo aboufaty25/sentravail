@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { Op, literal, fn, col } = require('sequelize');
+const { Op, literal } = require('sequelize');
 const { Post, Job, User } = require('../models');
 const env = require('../config/env');
 const { slugify } = require('../utils/text');
@@ -73,23 +73,6 @@ async function search({ q, ville, secteur, contrat, category, page = 1, limit = 
   return { posts: await posts.hydrate(rows, viewer), total: count, hasMore: page * limit < count };
 }
 
-// Number of open offers per section, plus the internships: { emploi: 12, stage: 3, … }.
-async function countByCategory() {
-  const rows = await Job.findAll({
-    attributes: ['category', [literal("`Job`.`contractType` = 'Stage'"), 'stage'], [fn('COUNT', col('Job.id')), 'n']],
-    where: activeJobWhere(),
-    include: [{ model: Post, as: 'post', attributes: [], required: true, where: { status: 'published' }, include: [{ model: User, as: 'author', attributes: [], where: { isBanned: false }, required: true }] }],
-    group: ['category', 'stage'],
-    raw: true,
-  });
-  const counts = { stage: 0 };
-  for (const r of rows) {
-    counts[r.category] = (counts[r.category] || 0) + Number(r.n);
-    if (r.category === 'emploi' && Number(r.stage)) counts.stage += Number(r.n);
-  }
-  return counts;
-}
-
 // Offers of the same section close to this one (same sector or city; any for exams, scholarships…), most relevant first.
 async function similar(post, limit = 6) {
   const j = post.job;
@@ -117,4 +100,4 @@ function canManage(post, viewer) {
   return !!viewer && (viewer.id === post.authorId || viewer.role === 'admin');
 }
 
-module.exports = { similar, countByCategory, buildSlug, featuredUntilDate, featuredJobs, featuredPostWhere, search, findBySlug, canManage, activeJobWhere, SEARCH_PAGE_SIZE };
+module.exports = { similar, buildSlug, featuredUntilDate, featuredJobs, featuredPostWhere, search, findBySlug, canManage, activeJobWhere, SEARCH_PAGE_SIZE };

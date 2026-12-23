@@ -9,25 +9,23 @@ const HOME_SECTIONS = JOB_CATEGORY_KEYS.filter((k) => k !== 'emploi');
 
 // Home page: a storefront of card grids (premium offers, one grid per section, CVs, events, tips).
 async function home(req, res) {
-  const [premium, offers, exams, events, advice, cvSlider, counts, ...lists] = await Promise.all([
+  const [premium, offers, exams, events, advice, cvSlider, ...lists] = await Promise.all([
     jobs.featuredJobs(req.user, 8),
     jobs.search({ category: 'emploi' }, req.user),
     upcomingEvents('concours'),
     upcomingEvents(null, { except: 'concours' }),
     latest('advice', { limit: 4 }),
     cvShowcase.slider(),
-    jobs.countByCategory(),
     ...HOME_SECTIONS.map((category) => jobs.search({ category, limit: 8 }, req.user)),
   ]);
   const sections = Object.fromEntries(HOME_SECTIONS.map((k, i) => [k, lists[i].posts]));
   sections.concours = [...sections.concours, ...exams].slice(0, 8);
-  counts.concours = Math.max(counts.concours || 0, sections.concours.length);
   return res.render('pages/home', {
     title: "SenTravail — Offres d'emploi, concours et bourses au Sénégal",
     metaDescription: "Offres d'emploi, stages, concours, bourses et conseils carrière au Sénégal. Postulez gratuitement, même sans compte.",
     canonical: `${env.APP_URL}/`,
     activeTab: 'home', fluid: true,
-    premium, offers: offers.posts, sections, counts, events, advice, cvSlider,
+    premium, offers: offers.posts, sections, events, advice, cvSlider,
   });
 }
 

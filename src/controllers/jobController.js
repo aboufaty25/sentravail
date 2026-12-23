@@ -9,7 +9,7 @@ const notifications = require('../services/notifications');
 const moderation = require('../services/moderation');
 const indexing = require('../services/googleIndexing');
 const rich = require('../utils/richDescription');
-const { absoluteUrl, imageUrl } = require('../utils/viewHelpers');
+const { absoluteUrl, imageUrl, queryString } = require('../utils/viewHelpers');
 const { baseScore, refreshScore } = require('../services/feedRanking');
 const { adjustCounter } = require('../utils/counters');
 const { CITIES, SECTORS, CONTRACT_TYPES } = require('../config/constants');
@@ -336,7 +336,12 @@ function listPage(key) {
   return async (req, res) => {
     const filters = searchSchema.parse(req.query);
     if (!cat.contract) filters.contrat = '';
-    const everywhere = key === 'emploi' && !!filters.q && !filters.contrat;
+    // Category chosen in the home page search: other sections have their own page.
+    const rubrique = key === 'emploi' ? req.query.rubrique : '';
+    if (rubrique === 'stage') return res.redirect(`/offres${queryString({ contrat: 'Stage', q: filters.q })}`);
+    if (rubrique !== 'emploi' && JOB_CATEGORY_KEYS.includes(rubrique)) return res.redirect(`${JOB_CATEGORIES[rubrique].path}${queryString({ q: filters.q })}`);
+    const jobsOnly = rubrique === 'emploi';
+    const everywhere = key === 'emploi' && !!filters.q && !filters.contrat && !jobsOnly;
     const [result, premium, events] = await Promise.all([
       jobs.search({ ...filters, category: everywhere ? undefined : key }, req.user),
       jobs.featuredJobs(req.user, 5),
@@ -354,7 +359,7 @@ function listPage(key) {
         : cat.intro,
       activeTab: activeTabOf(key),
       fluid: true,
-      ...result, filters, page: filters.page, pages, premium, events, everywhere, name, cat, categoryKey: key,
+      ...result, filters, page: filters.page, pages, premium, events, everywhere, jobsOnly, name, cat, categoryKey: key,
       PLACES: cat.place === 'city' ? CITIES : [],
       SECTORS, CONTRACT_TYPES,
     });
