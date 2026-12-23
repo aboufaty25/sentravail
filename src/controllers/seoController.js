@@ -2,6 +2,7 @@ const { Op } = require('sequelize');
 const { Post, Job, User } = require('../models');
 const env = require('../config/env');
 const jobs = require('../services/jobs');
+const { JOB_CATEGORIES, JOB_CATEGORY_KEYS } = require('../config/jobCategories');
 
 const xmlEscape = (s) => String(s).replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[c]);
 
@@ -52,6 +53,7 @@ async function sitemap(req, res) {
   const urls = [
     { loc: `${base}/`, changefreq: 'daily', priority: '1.0' },
     { loc: `${base}/offres`, changefreq: 'hourly', priority: '0.9' },
+    ...JOB_CATEGORY_KEYS.filter((k) => k !== 'emploi').map((k) => ({ loc: `${base}${JOB_CATEGORIES[k].path}`, changefreq: 'daily', priority: '0.8' })),
     { loc: `${base}/communaute`, changefreq: 'hourly', priority: '0.6' },
     { loc: `${base}/evenements`, changefreq: 'daily', priority: '0.7' },
     ...['a-propos', 'contact', 'confidentialite', 'conditions'].map((p) => ({ loc: `${base}/${p}`, changefreq: 'monthly', priority: '0.3' })),

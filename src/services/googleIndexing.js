@@ -10,12 +10,15 @@ const path = require('path');
 const crypto = require('crypto');
 const { Op } = require('sequelize');
 const env = require('../config/env');
+const { JOB_CATEGORIES, JOB_CATEGORY_KEYS } = require('../config/jobCategories');
 
 const SCOPE = 'https://www.googleapis.com/auth/indexing';
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const PUBLISH_URL = 'https://indexing.googleapis.com/v3/urlNotifications:publish';
 const HISTORY_SIZE = 50;
 const DEDUP_MS = 60 * 1000;
+// The API only accepts pages with JobPosting data: no exams, scholarships, etc.
+const INDEXED = JOB_CATEGORY_KEYS.filter((k) => JOB_CATEGORIES[k].jobPosting);
 const BULK_LIMIT = 180; // default quota: 200 notifications per day
 
 let creds; // undefined = not read yet, null = missing/invalid
@@ -159,7 +162,7 @@ function jobUrl(job) {
 
 // Fire-and-forget hook used by the controllers: never delays nor breaks the request.
 function notifyJob(job, type = 'URL_UPDATED') {
-  if (!job?.slug || !enabled()) return Promise.resolve(false);
+  if (!job?.slug || !enabled() || (job.category && !INDEXED.includes(job.category))) return Promise.resolve(false);
   return publish(jobUrl(job), type);
 }
 
@@ -168,7 +171,7 @@ function notifyJob(job, type = 'URL_UPDATED') {
 async function notifyPost(postId, type = 'URL_UPDATED') {
   if (!enabled()) return false;
   const { Job } = require('../models');
-  const job = await Job.findOne({ where: { postId }, attributes: ['slug'] }).catch(() => null);
+  const job = await Job.findOne({ where: { postId }, attributes: ['slug', 'category'] }).catch(() => null);
   if (job) notifyJob(job, type);
   return !!job;
 }
@@ -179,7 +182,7 @@ async function openJobs(limit = BULK_LIMIT) {
   const today = new Date().toISOString().slice(0, 10);
   return Job.findAll({
     attributes: ['slug'],
-    where: { [Op.or]: [{ deadline: null }, { deadline: { [Op.gte]: today } }] },
+    where: { category: INDEXED, [Op.or]: [{ deadline: null }, { deadline: { [Op.gte]: today } }] },
     include: [{ model: Post, as: 'post', attributes: [], where: { status: 'published' }, required: true }],
     order: [['id', 'DESC']],
     limit,
@@ -204,7 +207,7 @@ async function sweepExpired() {
   if (since === today && row) return 0;
   await SiteSetting.upsert({ key: 'indexing.lastSweep', value: today });
   if (!row) return 0; // first run: start from today
-  const expired = await Job.findAll({ attributes: ['slug'], where: { deadline: { [Op.gte]: since, [Op.lt]: today } }, limit: BULK_LIMIT });
+  const expired = await Job.findAll({ attributes: ['slug'], where: { category: INDEXED, deadline: { [Op.gte]: since, [Op.lt]: today } }, limit: BULK_LIMIT });
   for (const job of expired) await publish(jobUrl(job), 'URL_UPDATED');
   return expired.length;
 }

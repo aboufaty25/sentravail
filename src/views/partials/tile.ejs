@@ -7,7 +7,12 @@
   const href = j ? j.url : `/publications/${post.id}`;
   const heading = j ? j.title : post.title;
   const picture = j ? j.image : (post.mediaUrls || [])[0];
-  const pill = post.type === 'event' ? (EVENT_KINDS[d.eventKind] || 'Événement') : post.type === 'advice' ? 'Conseil' : j.contractType === 'Stage' ? 'Stage' : "Offre d'emploi";
+  const pill = post.type === 'event' ? (EVENT_KINDS[d.eventKind] || 'Événement') : post.type === 'advice' ? 'Conseil' : categoryLabel(j);
+  const cat = j && categoryOf(j);
+  // Closing soon, else new (less than 2 days old).
+  const left = j ? daysLeft(j.deadline) : null;
+  const urgent = left !== null && left >= 0 && left <= 5;
+  const fresh = !!j && Date.now() - new Date(post.createdAt) < 2 * 86_400_000;
   const place = j ? j.location : post.city;
   const date = post.type === 'event' ? post.eventDate : post.createdAt;
   const org = j ? j.companyName : post.type === 'advice' ? post.author.fullName : '';
@@ -21,8 +26,10 @@
     <% } else if (j && j.companyLogo) { %>
       <span class="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-50 to-white p-5 pb-8"><img src="<%= imageUrl(j.companyLogo, 300) %>" alt="" loading="lazy" decoding="async" class="max-h-full max-w-[70%] object-contain"></span>
     <% } else { %>
-      <span class="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0a0e3d] via-brand-600 to-[#3b46a8] pb-5 text-white/90 sm:pb-0" aria-hidden="true"><%- icon(post.type === 'event' ? 'calendar' : post.type === 'advice' ? 'document' : 'briefcase', 'w-10 h-10 sm:w-12 sm:h-12') %></span>
+      <span class="flex h-full w-full items-end justify-start bg-gradient-to-br p-2.5 sm:items-center sm:justify-center <%= cat ? cat.cover : 'from-[#0a0e3d] via-brand-600 to-[#3b46a8]' %> text-white/90" aria-hidden="true"><%- icon(post.type === 'event' ? 'calendar' : post.type === 'advice' ? 'document' : cat.icon, 'w-7 h-7 sm:w-12 sm:h-12') %></span>
     <% } %>
+    <% if (urgent) { %><span class="pill absolute left-2.5 top-2.5 bg-red-600"><%= left === 0 ? 'Dernier jour' : `Plus que ${left} j` %></span>
+    <% } else if (fresh) { %><span class="pill absolute left-2.5 top-2.5 bg-senegal-green">Nouveau</span><% } %>
     <% if (premium) { %><span class="pill-premium absolute bottom-2.5 right-2.5" title="À la une"><%- icon('crown', 'w-3.5 h-3.5') %> Premium</span>
     <% } else { %><span class="pill-brand absolute bottom-2.5 right-2.5"><%= pill %></span><% } %>
   </span>

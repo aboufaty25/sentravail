@@ -4,7 +4,7 @@
  * - Pages: always from the network (never cached: they contain personal data),
  *   with an offline page when the network is unavailable.
  * - Never cached: POST requests, Socket.io, CV downloads, admin. */
-const VERSION = 'v4'; // bump to empty old caches (e.g. after a branding change)
+const VERSION = 'v5'; // bump to empty old caches (e.g. after a branding change)
 const STATIC_CACHE = `st-static-${VERSION}`;
 const IMAGE_CACHE = `st-images-${VERSION}`;
 const MAX_IMAGES = 150;

@@ -6,6 +6,8 @@ const env = require('../config/env');
 const posts = require('../services/posts');
 const refs = require('../services/refs');
 const jobsService = require('../services/jobs');
+const moderationActions = require('../services/moderationActions');
+const { JOB_CATEGORIES, JOB_CATEGORY_KEYS, categoryOf } = require('../config/jobCategories');
 const { removeLocalMedia } = require('../services/storage');
 const { adjustCounter } = require('../utils/counters');
 const { refreshScore } = require('../services/feedRanking');
@@ -48,6 +50,7 @@ async function dashboard(req, res) {
       raw: true,
     }),
   ]);
+  const latestJobs = await Post.findAll({ where: { type: 'job' }, include: jobInclude(), order: [['createdAt', 'DESC'], ['id', 'DESC']], limit: 6 });
   const ats = await require('../services/atsStats').platformStats();
   const byDay = Object.fromEntries(signups.map((r) => [String(r.day).slice(0, 10), Number(r.n)]));
   const chart = Array.from({ length: 14 }, (_, i) => {
@@ -62,6 +65,7 @@ async function dashboard(req, res) {
       roles: Object.fromEntries(usersByRole.map((r) => [r.role, Number(r.count)])),
     },
     chart,
+    latestJobs, counts: await applicationCounts(latestJobs), PREMIUM_DAYS, defaultDays: env.FEATURED_DAYS, back: '/admin',
     ats,
     LABELS: Application.STATUS_LABELS,
   });
@@ -73,12 +77,134 @@ const jobInclude = () => [
   { model: User, as: 'author', attributes: posts.AUTHOR_ATTRS },
 ];
 
-async function featureQueue(req, res) {
-  const [pending, featured] = await Promise.all([
-    Post.findAll({ where: { type: 'job', featureStatus: 'pending', status: 'published' }, include: jobInclude(), order: [['createdAt', 'ASC']] }),
-    Post.findAll({ where: jobsService.featuredPostWhere(), include: jobInclude(), order: [['featuredUntil', 'ASC']] }),
+// Tabs of the offers page: each one is a filter on the post and/or the offer.
+function jobStates() {
+  const today = new Date().toISOString().slice(0, 10);
+  const open = jobsService.activeJobWhere();
+  const premium = jobsService.featuredPostWhere();
+  return {
+    toutes: { label: 'Toutes', post: { type: 'job' }, job: {} },
+    ouvertes: { label: 'En ligne', post: { type: 'job', status: 'published' }, job: open },
+    premium: { label: 'Premium', post: premium, job: {} },
+    demandes: { label: 'À examiner', post: { type: 'job', status: 'published', featureStatus: 'pending' }, job: open },
+    expirees: { label: 'Expirées', post: { type: 'job' }, job: { deadline: { [Op.lt]: today } } },
+    masquees: { label: 'Masquées', post: { type: 'job', status: { [Op.ne]: 'published' } }, job: {} },
+  };
+}
+
+const ADMIN_JOBS_PAGE = 20;
+const PREMIUM_DAYS = [7, 15, 30, 60, 90];
+
+async function jobsIndex(req, res) {
+  const states = jobStates();
+  const etat = Object.hasOwn(states, String(req.query.etat)) ? req.query.etat : 'toutes';
+  const categorie = JOB_CATEGORY_KEYS.includes(req.query.categorie) ? req.query.categorie : '';
+  const q = String(req.query.q || '').trim().slice(0, 100);
+  const page = z.coerce.number().int().min(1).max(1000).catch(1).parse(req.query.page);
+  const extra = [];
+  if (categorie) extra.push({ category: categorie });
+  if (q) {
+    const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    extra.push({ [Op.or]: [{ title: { [Op.like]: like } }, { companyName: { [Op.like]: like } }] });
+  }
+  const jobWhere = (st) => ({ [Op.and]: [st.job, ...extra] });
+  const [{ rows, count }, ...totals] = await Promise.all([
+    Post.findAndCountAll({
+      where: states[etat].post,
+      include: [{ model: Job, as: 'job', required: true, where: jobWhere(states[etat]) }, { model: User, as: 'author', attributes: posts.AUTHOR_ATTRS }],
+      order: etat === 'premium' ? [['featuredUntil', 'ASC'], ['id', 'ASC']] : [['createdAt', 'DESC'], ['id', 'DESC']],
+      limit: ADMIN_JOBS_PAGE,
+      offset: (page - 1) * ADMIN_JOBS_PAGE,
+    }),
+    ...Object.values(states).map((st) => Post.count({ where: st.post, include: [{ model: Job, as: 'job', required: true, where: jobWhere(st) }] })),
   ]);
-  view(res, 'features', { title: 'Offres à la une', section: 'features', pending, featured, defaultDays: env.FEATURED_DAYS });
+  view(res, 'jobs', {
+    title: 'Offres', section: 'features',
+    posts: rows, total: count, page, pages: Math.max(1, Math.ceil(count / ADMIN_JOBS_PAGE)),
+    tabs: Object.entries(states).map(([key, st], i) => ({ key, label: st.label, n: totals[i] })),
+    filters: { etat, categorie, q },
+    counts: await applicationCounts(rows),
+    PREMIUM_DAYS, defaultDays: env.FEATURED_DAYS, back: req.originalUrl,
+  });
+}
+
+async function applicationCounts(rows) {
+  if (!rows.length) return {};
+  const list = await Application.count({ where: { jobPostId: rows.map((p) => p.id), status: { [Op.ne]: 'opened_mail' } }, group: ['jobPostId'] });
+  return Object.fromEntries(list.map((r) => [r.jobPostId, Number(r.count)]));
+}
+
+// Back to the list the admin was on (admin offers page or dashboard only).
+function backToJobs(req) {
+  const back = String(req.body?.back || '');
+  return /^\/admin(\/offres)?(\?[\w=&%+.~-]*)?$/.test(back) ? back : '/admin/offres';
+}
+
+// Changes made by the admin from the list, on one or several offers.
+const JOB_ACTIONS = {
+  premium: { done: ['en Premium', 'en Premium'], run: (post, req, n) => featureJob(post, req.user, n) },
+  normal: { done: ['retirée de Premium', 'retirées de Premium'], run: (post) => post.update({ isFeatured: false, featuredUntil: null }) },
+  masquer: {
+    done: ['masquée', 'masquées'],
+    run: async (post) => {
+      await post.update({ status: 'rejected', moderationNote: "Masquée par l'équipe SenTravail", isFeatured: false, featuredUntil: null });
+      indexing.notifyJob({ slug: post.job.slug }, 'URL_DELETED');
+    },
+  },
+  publier: {
+    done: ['remise en ligne', 'remises en ligne'],
+    run: async (post, req) => {
+      if (post.status === 'published') return;
+      // Held by the filter or by reports: same decision as in the moderation queue.
+      if (post.status === 'pending_approval') await moderationActions.approvePost(post, req.user);
+      else {
+        await post.update({ status: 'published', moderationReason: null, moderationNote: null });
+        indexing.notifyJob(post.job);
+      }
+    },
+  },
+  categorie: {
+    done: ['changée de rubrique', 'changées de rubrique'],
+    run: async (post, req) => {
+      const from = categoryOf(post.job);
+      const to = JOB_CATEGORIES[req.body.categorie];
+      // The place is a city in some sections and a country in others: the form asks for it.
+      if (from.place !== to.place || (to.contract && !post.job.contractType) || (to.sector && !post.job.sector)) return 'form';
+      await post.job.update({ category: req.body.categorie, contractType: to.contract ? post.job.contractType : null });
+      if (post.status === 'published') indexing.notifyJob({ slug: post.job.slug });
+      return null;
+    },
+  },
+  supprimer: {
+    done: ['supprimée', 'supprimées'],
+    run: async (post) => {
+      const { slug } = post.job;
+      await post.destroy();
+      indexing.notifyJob({ slug }, 'URL_DELETED');
+    },
+  },
+};
+
+async function jobsAction(req, res) {
+  const back = backToJobs(req);
+  const name = String(req.body?.action || '');
+  const ids = [...new Set([req.body?.ids].flat().filter((v) => /^\d{1,10}$/.test(String(v))).map(Number))].slice(0, 100);
+  if (!Object.hasOwn(JOB_ACTIONS, name) || (name === 'categorie' && !JOB_CATEGORY_KEYS.includes(req.body.categorie))) throw fail(400, 'Action inconnue.');
+  const list = ids.length ? await Post.findAll({ where: { id: ids, type: 'job' }, include: jobInclude() }) : [];
+  if (!list.length) {
+    req.flash('error', 'Sélectionnez au moins une offre.');
+    return res.redirect(back);
+  }
+  const n = featureDays(req.body.days);
+  let done = 0;
+  const toEdit = [];
+  for (const post of list) {
+    if ((await JOB_ACTIONS[name].run(post, req, n)) === 'form') toEdit.push(post.job.title);
+    else done += 1;
+  }
+  if (done) req.flash('success', done === 1 && list.length === 1 && name === 'premium' ? premiumMessage(list[0], n) : `${done} offre${done > 1 ? 's' : ''} ${JOB_ACTIONS[name].done[done > 1 ? 1 : 0]}.`);
+  if (toEdit.length) req.flash('error', `À changer avec « Modifier » (lieu, contrat ou secteur à compléter) : ${toEdit.slice(0, 3).join(', ')}${toEdit.length > 3 ? '…' : ''}.`);
+  return res.redirect(back);
 }
 
 async function loadJobPost(id) {
@@ -87,15 +213,17 @@ async function loadJobPost(id) {
   return post;
 }
 
-async function approveFeature(req, res) {
-  const post = await loadJobPost(req.params.id);
-  const n = z.coerce.number().int().min(1).max(90).catch(env.FEATURED_DAYS).parse(req.body?.days);
+const featureDays = (v) => z.coerce.number().int().min(1).max(90).catch(env.FEATURED_DAYS).parse(v);
+const premiumMessage = (post, n) => `« ${post.job.title} » est en Premium pour ${n} jour${n > 1 ? 's' : ''}.`;
+
+// Premium for n days, added to the days left when it already is.
+async function featureJob(post, adminUser, n) {
   const from = post.isFeatured && post.featuredUntil > new Date() ? new Date(post.featuredUntil) : new Date();
   await post.update({ isFeatured: true, featuredUntil: new Date(from.getTime() + n * 86_400_000), featureStatus: 'approved', featureRejectReason: null });
-  if (post.authorId !== req.user.id) {
+  if (post.authorId !== adminUser.id) {
     const until = formatDate(post.featuredUntil);
     await notifications.notify({
-      userId: post.authorId, actorId: req.user.id, type: 'job_approved', postId: post.id,
+      userId: post.authorId, actorId: adminUser.id, type: 'job_approved', postId: post.id,
       data: { jobTitle: post.job.title, until, url: post.job.url },
       email: (r) => ({
         subject: `Votre offre « ${post.job.title} » est à la une`,
@@ -105,8 +233,14 @@ async function approveFeature(req, res) {
       }),
     });
   }
-  req.flash('success', `« ${post.job.title} » est à la une pour ${n} jour${n > 1 ? 's' : ''}.`);
-  return res.redirect('/admin/offres');
+}
+
+async function approveFeature(req, res) {
+  const post = await loadJobPost(req.params.id);
+  const n = featureDays(req.body?.days);
+  await featureJob(post, req.user, n);
+  req.flash('success', premiumMessage(post, n));
+  return res.redirect(backToJobs(req));
 }
 
 async function rejectFeature(req, res) {
@@ -114,7 +248,7 @@ async function rejectFeature(req, res) {
   const reason = z.string().trim().min(3, 'Indiquez le motif du refus.').max(300).safeParse(req.body?.reason || '');
   if (!reason.success) {
     req.flash('error', reason.error.issues[0].message);
-    return res.redirect('/admin/offres');
+    return res.redirect(backToJobs(req));
   }
   await post.update({ featureStatus: 'rejected', featureRejectReason: reason.data, isFeatured: false, featuredUntil: null });
   await notifications.notify({
@@ -128,14 +262,14 @@ async function rejectFeature(req, res) {
     }),
   });
   req.flash('success', `Mise à la une refusée pour « ${post.job.title} ».`);
-  return res.redirect('/admin/offres');
+  return res.redirect(backToJobs(req));
 }
 
 async function unfeature(req, res) {
   const post = await loadJobPost(req.params.id);
   await post.update({ isFeatured: false, featuredUntil: null });
-  req.flash('success', `« ${post.job.title} » n'est plus à la une.`);
-  return res.redirect('/admin/offres');
+  req.flash('success', `« ${post.job.title} » n'est plus en Premium.`);
+  return res.redirect(backToJobs(req));
 }
 
 // ---------- Reports ----------
@@ -357,11 +491,10 @@ async function refsUpdate(req, res) {
   return res.redirect('/admin/referentiels');
 }
 
-module.exports = { dashboard, featureQueue, approveFeature, rejectFeature, unfeature, reportsIndex, reportAction, usersIndex, userAction, refsIndex, refsAdd, refsUpdate };
+module.exports = { dashboard, jobsIndex, jobsAction, approveFeature, rejectFeature, unfeature, reportsIndex, reportAction, usersIndex, userAction, refsIndex, refsAdd, refsUpdate };
 
 // ======================= Phase "garde-fous" =======================
 const { BannedTerm } = require('../models');
-const moderationActions = require('../services/moderationActions');
 const moderation = require('../services/moderation');
 
 // Counters shown in the admin navigation (every admin page).

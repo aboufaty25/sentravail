@@ -24,9 +24,10 @@
         <%- include('../../partials/companyLogo', { job: j, size: 'w-10 h-10' }) %>
         <div class="min-w-0 flex-1">
           <a href="<%= j.url %>" class="font-semibold hover:underline"><%= j.title %></a>
-          <p class="text-sm text-gray-500"><%= j.location %> · <%= j.contractType %> · publiée le <%= formatDate(p.createdAt) %></p>
+          <p class="text-sm text-gray-500"><%= j.location %> · <%= j.contractType || categoryLabel(j) %> · publiée le <%= formatDate(p.createdAt) %></p>
           <div class="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
             <%- include('../../partials/jobBadges', { post: p, job: j }) %>
+            <% if (p.status !== 'published') { %><span class="rounded-full bg-gray-200 px-2 py-0.5 font-semibold text-gray-700"><%= p.status === 'rejected' ? 'Masquée' : 'En vérification' %></span><% } %>
             <% if (p.featureStatus === 'pending') { %><span class="rounded-full bg-brand-50 px-2 py-0.5 font-semibold text-brand-700">Mise à la une demandée</span><% } %>
             <% if (p.featureStatus === 'rejected') { %><span class="rounded-full bg-red-50 px-2 py-0.5 font-semibold text-red-700">Mise à la une refusée</span><% } %>
             <span class="text-gray-500"><%= formatCount(p.viewsCount) %> vues · <%= formatCount(p.likesCount) %> réactions · <%= formatCount(p.savesCount) %> enregistrements</span>

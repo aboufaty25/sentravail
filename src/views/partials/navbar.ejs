@@ -1,12 +1,16 @@
 <%
   // Same header for everyone; for visitors, members-only entries open the login window.
-  const nav = [
-    { key: 'home', href: '/', label: 'Accueil' },
-    { key: 'jobs', href: '/offres', label: 'Emploi', icon: 'briefcase', hint: 'CDI, CDD, missions' },
-    { key: 'internships', href: '/offres?contrat=Stage', label: 'Stages', icon: 'document', hint: 'Pour étudiants et débutants' },
-    { key: 'events', href: '/evenements', label: 'Concours', icon: 'calendar', hint: 'Concours, salons, formations' },
-    { key: 'community', href: '/communaute', label: 'Communauté', icon: 'users', hint: 'Le fil des candidats et recruteurs' },
-  ];
+  const C = JOB_CATEGORIES;
+  const entry = (key, more = {}) => ({ key, href: C[key].path, label: C[key].short, icon: C[key].icon, hint: C[key].hint, ...more });
+  const stages = { key: 'stages', href: '/offres?contrat=Stage', label: 'Stages', icon: 'document', hint: 'Pour étudiants et débutants' };
+  const jobSections = [entry('emploi', { key: 'jobs', label: "Offres d'emploi", hint: 'CDI, CDD, missions' }), stages, entry('spontanee')];
+  const community = { key: 'community', href: '/communaute', label: 'Communauté', icon: 'users', hint: 'Le fil des candidats et recruteurs' };
+  const events = { key: 'events', href: '/evenements', label: 'Événements', icon: 'calendar', hint: 'Salons, formations, portes ouvertes' };
+  // Desktop: "Emploi" opens its sub-sections. Phones: every section, as chips and in the drawer.
+  const nav = [{ key: 'home', href: '/', label: 'Accueil' }, entry('emploi', { key: 'jobs', children: jobSections }), entry('concours'), entry('bourse'), entry('immigration'), community];
+  const all = [...jobSections, entry('concours'), entry('bourse'), entry('immigration'), events, community];
+  const isStage = locals.filters?.contrat === 'Stage';
+  const isOn = (t) => (t.key === 'stages' ? isStage : t.key === 'jobs' ? activeTab === 'jobs' && !isStage : t.key === activeTab || currentPath === t.href);
   const PUBLISH_LOGIN = "Connectez-vous pour publier une offre, une recherche d'emploi ou un événement.";
   const NOTIF_LOGIN = 'Connectez-vous pour recevoir vos notifications.';
   const canPostJobs = !currentUser || currentUser.hasRole('recruiter', 'admin');
@@ -27,9 +31,18 @@
       <% } %>
     </a>
 
-    <nav class="ml-8 hidden items-center gap-1 lg:flex" aria-label="Navigation principale">
-      <% nav.forEach(t => { %>
-        <a href="<%= t.href %>" class="rounded-lg px-3 py-2 text-[15px] hover:text-brand-600 xl:px-4 <%= activeTab === t.key ? 'font-bold text-brand-600' : 'font-semibold text-ink' %>" <%= activeTab === t.key ? 'aria-current=page' : '' %>><%= t.label %></a>
+    <nav class="ml-4 hidden xl:ml-8 items-center gap-1 lg:flex" aria-label="Navigation principale">
+      <% nav.forEach(t => { const link = `whitespace-nowrap rounded-lg px-2 py-2 text-[14.5px] hover:text-brand-600 xl:px-3.5 xl:text-[15px] ${activeTab === t.key ? 'font-bold text-brand-600' : 'font-semibold text-ink'}`; %>
+        <% if (t.children) { %>
+          <div class="group relative" x-data="{ open: false }" @mouseenter="open = true" @mouseleave="open = false" @focusout="$el.contains($event.relatedTarget) || (open = false)" @keydown.escape="open = false">
+            <span class="flex items-center"><a href="<%= t.href %>" class="<%= link %> !pr-1" <%= activeTab === t.key ? 'aria-current=page' : '' %>><%= t.label %></a><button type="button" class="rounded p-1 text-gray-500 hover:text-brand-600" @click="open = true" :aria-expanded="open" aria-label="Rubriques emploi"><span class="block rotate-90"><%- icon('chevronRight', 'w-3.5 h-3.5') %></span></button></span>
+            <div x-cloak x-show="open" x-transition.opacity.duration.100ms class="absolute left-0 top-full z-50 w-72 pt-2">
+              <div class="rounded-2xl border border-line bg-white p-2 shadow-xl">
+                <% t.children.forEach(c => { %><a href="<%= c.href %>" class="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-brand-50"><span class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600"><%- icon(c.icon, 'w-5 h-5') %></span><span><span class="block text-sm font-bold"><%= c.label %></span><span class="block text-xs text-gray-500"><%= c.hint %></span></span></a><% }) %>
+              </div>
+            </div>
+          </div>
+        <% } else { %><a href="<%= t.href %>" class="<%= link %>" <%= activeTab === t.key ? 'aria-current=page' : '' %>><%= t.label %></a><% } %>
       <% }) %>
     </nav>
 
@@ -38,7 +51,7 @@
       <% if (currentUser) { %>
         <a href="/notifications" class="icon-btn relative" aria-label="Notifications" title="Notifications"><%- icon('bell', 'w-[22px] h-[22px]') %><span data-notif-badge class="absolute -right-0.5 -top-0.5 min-w-[20px] rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white <%= unseenNotifications ? '' : 'hidden' %>"><%= unseenNotifications > 99 ? '99+' : unseenNotifications %></span></a>
       <% } %>
-      <a href="<%= publishHref %>" <%- loginAttr(currentUser, PUBLISH_LOGIN) %> class="btn-primary hidden !py-2.5 text-[13px] lg:inline-flex"><%- icon('plus', 'w-4 h-4') %> <%= publishLabel %></a>
+      <a href="<%= publishHref %>" <%- loginAttr(currentUser, PUBLISH_LOGIN) %> class="btn-primary hidden whitespace-nowrap !py-2.5 text-[13px] lg:inline-flex" aria-label="<%= publishLabel %>"><%- icon('plus', 'w-4 h-4') %> <span class="xl:hidden">Publier</span><span class="hidden xl:inline"><%= publishLabel %></span></a>
       <% if (currentUser) { %>
         <div class="relative ml-1 hidden lg:block" x-data="{ open: false }" @keydown.escape="open = false">
           <button type="button" @click="open = !open" class="block rounded-full" aria-label="Mon compte" :aria-expanded="open"><%- avatar(currentUser, 'w-10 h-10') %></button>
@@ -53,9 +66,9 @@
     </div>
   </div>
 
-  <nav class="flex gap-1.5 overflow-x-auto border-t border-line bg-white px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden" aria-label="Rubriques">
-    <% nav.slice(1).forEach(t => { %>
-      <a href="<%= t.href %>" class="chip <%= activeTab === t.key ? 'is-active' : '' %>" <%= activeTab === t.key ? 'aria-current=page' : '' %>><%= t.label %></a>
+  <nav class="flex gap-1.5 overflow-x-auto border-t border-line bg-white px-3 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden" aria-label="Rubriques" data-chips>
+    <% all.forEach(t => { %>
+      <a href="<%= t.href %>" class="chip <%= isOn(t) ? 'is-active' : '' %>" <%= isOn(t) ? 'aria-current=page' : '' %>><%= t.label %></a>
     <% }) %>
   </nav>
 </header>
@@ -71,7 +84,7 @@
       <button type="button" class="icon-btn" @click="drawer = false" aria-label="Fermer le menu"><%- icon('x', 'w-5 h-5') %></button>
     </div>
     <nav class="space-y-1" aria-label="Menu principal">
-      <% nav.slice(1).forEach(t => { %>
+      <% all.forEach(t => { %>
         <a href="<%= t.href %>" class="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-brand-50">
           <span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600"><%- icon(t.icon, 'w-5 h-5') %></span>
           <span><span class="block text-[15px] font-bold"><%= t.label %></span><span class="block text-xs text-gray-500"><%= t.hint %></span></span>

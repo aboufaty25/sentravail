@@ -1,5 +1,6 @@
 const { z } = require('zod');
 const { CITIES, SECTORS, CONTRACT_TYPES } = require('../config/constants');
+const { JOB_CATEGORIES, JOB_CATEGORY_KEYS } = require('../config/jobCategories');
 const rich = require('../utils/richDescription');
 
 const text = (min, max, label) =>
@@ -10,12 +11,21 @@ function todayUtc() {
   return new Date().toISOString().slice(0, 10);
 }
 
-const jobSchema = z.object({
+// Fields that depend on the section of the site: place, contract type, sector.
+function sectionFields(category) {
+  const c = JOB_CATEGORIES[category];
+  const sector = z.string().optional().default('').refine((v) => SECTORS.includes(v) || (!c.sector && !v), 'Choisissez un secteur.');
+  const contractType = c.contract ? z.enum(CONTRACT_TYPES, { message: 'Choisissez un type de contrat.' }) : z.any().optional().transform(() => null);
+  if (c.place === 'city') return { sector, contractType, location: z.string().refine((v) => CITIES.includes(v), 'Choisissez une ville.') };
+  const country = z.string({ message: 'Indiquez le pays.' }).trim().min(2, 'Indiquez le pays.').max(80, 'Pays : 80 caractères maximum.');
+  return { sector, contractType, country };
+}
+
+const buildSchema = (category) => z.object({
+  category: z.any().optional().transform(() => category),
   title: text(3, 120, 'Intitulé du poste'),
   companyName: text(2, 120, "Nom de l'entreprise"),
-  location: z.string().refine((v) => CITIES.includes(v), 'Choisissez une ville.'),
-  contractType: z.enum(CONTRACT_TYPES, { message: 'Choisissez un type de contrat.' }),
-  sector: z.string().refine((v) => SECTORS.includes(v), 'Choisissez un secteur.'),
+  ...sectionFields(category),
   salary: optional(80),
   // One description field (missions, profile, benefits), written with the rich text editor:
   // sanitized HTML; plain text (no-JS browsers, imports) is accepted too. Length = visible text.
@@ -44,7 +54,13 @@ const jobSchema = z.object({
   } else if (d.applyMode === 'link' && !/^https?:\/\/[^\s/$.?#][^\s]*\.[^\s]{2,}$/i.test(d.applyUrl)) {
     ctx.addIssue({ code: 'custom', path: ['applyUrl'], message: 'Indiquez un lien valide, commençant par https://' });
   }
-});
+}).transform(({ country, ...d }) => ({ ...d, sector: d.sector || null, location: country || d.location }));
+
+const schemas = Object.fromEntries(JOB_CATEGORY_KEYS.map((k) => [k, buildSchema(k)]));
+const jobSchema = {
+  // Unknown or missing section: a regular job offer.
+  safeParse: (body) => schemas[JOB_CATEGORY_KEYS.includes(body?.category) ? body.category : 'emploi'].safeParse(body),
+};
 
 const searchSchema = z.object({
   q: z.string().trim().max(100).optional().default(''),

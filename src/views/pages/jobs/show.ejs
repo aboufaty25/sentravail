@@ -1,15 +1,15 @@
-<% const left = daysLeft(job.deadline);
+<% const cat = categoryOf(job); const isJob = !!cat.contract; const left = daysLeft(job.deadline);
    const isLink = job.applyMode === 'link';
    const applyHost = isLink ? (() => { try { return new URL(job.applyUrl).hostname.replace(/^www\./, ''); } catch { return 'lien externe'; } })() : '';
    const applyEvent = `$dispatch('open-apply', { slug: '${job.slug}', mode: '${job.applyMode}', title: ${JSON.stringify(job.title)}, company: ${JSON.stringify(job.companyName)}${pendingApplicationId ? `, pendingId: ${pendingApplicationId}` : ''} })`; %>
 <div x-data <%- autoApply && !isLink && !job.isExpired && !canManage ? `x-init="$nextTick(() => ${escapeHtml(applyEvent)})"` : '' %> class="mx-auto max-w-[1247px] px-0 pb-10 sm:px-4">
-  <div class="px-4 sm:px-0"><%- include('../../partials/breadcrumb', { items: [['/', 'Accueil'], ['/offres', "Offres d'emploi"], ['', job.title]] }) %>
+  <div class="px-4 sm:px-0"><%- include('../../partials/breadcrumb', { items: [['/', 'Accueil'], [cat.path, cat.plural], ['', job.title]] }) %>
   <%- include('../../partials/flash') %></div>
   <div class="gap-7 lg:grid lg:grid-cols-[minmax(0,1fr)_336px]">
   <div class="min-w-0 space-y-6">
   <article class="card" aria-labelledby="job-title">
     <div class="px-4 pt-6 sm:px-8 sm:pt-8">
-      <div class="flex flex-wrap items-center gap-1.5"><span class="pill-brand"><%= job.contractType === 'Stage' ? 'Stage' : "Offre d'emploi" %></span><%- include('../../partials/jobBadges', { post, job }) %></div>
+      <div class="flex flex-wrap items-center gap-1.5"><span class="pill-brand"><%= categoryLabel(job) %></span><%- include('../../partials/jobBadges', { post, job }) %></div>
       <h1 id="job-title" class="mt-3 text-[24px] font-bold leading-[1.2] sm:text-[34px]"><%= job.title %></h1>
       <p class="mt-3 flex items-center gap-2.5 text-[15px] font-bold"><%- include('../../partials/companyLogo', { job, size: 'w-10 h-10' }) %> <%= job.companyName %></p>
       <%- include('../../partials/adSlot', { slot: 'jobTop', inline: true }) %>
@@ -33,6 +33,7 @@
             <% } else if (post.isFeatured) { %>À la une jusqu'au <strong><%= formatDate(post.featuredUntil) %></strong>.
             <% } else { %>Vous gérez cette offre.<% } %>
           </span>
+          <% if (currentUser.role === 'admin') { %><a href="/admin/offres<%= queryString({ q: job.title }) %>" class="btn-light !py-1.5 text-sm"><%- icon('crown', 'w-4 h-4') %> Premium et réglages</a><% } %>
           <a href="<%= job.url %>/modifier" class="btn-light !py-1.5 text-sm"><%- icon('pencil', 'w-4 h-4') %> Modifier</a>
           <form action="<%= job.url %>/supprimer" method="post" x-data @submit="confirm('Supprimer définitivement cette offre ?') || $event.preventDefault()">
             <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -44,7 +45,7 @@
 
     <div class="space-y-5 px-4 py-6 sm:px-8">
       <% if (post.text) { %><p class="whitespace-pre-line rounded-lg border-l-4 border-brand-200 pl-3 text-[15px] text-gray-700"><%- richText(post.text) %></p><% } %>
-      <section><h2 class="mb-3 border-b-2 border-brand-100 pb-1.5 text-[22px] font-bold text-brand-600">Description du poste</h2><div class="text-[15px] leading-relaxed text-gray-800"><%- jobDescription(job.description) %></div></section>
+      <section><h2 class="mb-3 border-b-2 border-brand-100 pb-1.5 text-[22px] font-bold text-brand-600"><%= isJob ? 'Description du poste' : 'Description' %></h2><div class="text-[15px] leading-relaxed text-gray-800"><%- jobDescription(job.description) %></div></section>
       <% if (job.requirements) { %><section><h2 class="mb-2 text-lg font-semibold">Profil recherché</h2><div class="whitespace-pre-line text-[15px] leading-relaxed text-gray-800"><%- richText(job.requirements) %></div></section><% } %>
       <% if (job.benefits) { %><section><h2 class="mb-2 text-lg font-semibold">Avantages</h2><div class="whitespace-pre-line text-[15px] leading-relaxed text-gray-800"><%- richText(job.benefits) %></div></section><% } %>
 
@@ -62,8 +63,8 @@
               <p class="mt-1 text-sm text-gray-600">Les candidatures arrivent à <strong><%= job.applyEmail %></strong> et dans <a href="/mes-offres/<%= job.slug %>/candidatures" class="font-semibold text-brand-600 hover:underline">la liste des candidatures</a>.</p>
             <% } %>
           <% } else if (job.applyMode === 'link') { %>
-            <p class="mt-1 text-sm text-gray-600">La candidature se fait sur le site du recruteur (<%= applyHost %>).</p>
-            <a href="<%= job.applyUrl %>" target="_blank" rel="noopener nofollow ugc" class="btn-primary mt-3 w-full !py-3 text-base"><%- icon('link', 'w-4 h-4') %> Postuler sur le site du recruteur</a>
+            <p class="mt-1 text-sm text-gray-600">La candidature se fait sur le site <%= isJob ? 'du recruteur' : 'officiel' %> (<%= applyHost %>).</p>
+            <a href="<%= job.applyUrl %>" target="_blank" rel="noopener nofollow ugc" class="btn-primary mt-3 w-full !py-3 text-base"><%- icon('link', 'w-4 h-4') %> Postuler sur le site <%= isJob ? 'du recruteur' : 'officiel' %></a>
           <% } else { %>
             <p class="mt-1 text-sm text-gray-600"><%= job.applyMode === 'platform' ? 'Postulez directement sur SenTravail et suivez votre candidature étape par étape.' : "Envoyez votre CV et un message au recruteur en moins d'une minute." %></p>
             <button type="button" class="btn-primary mt-3 w-full !py-3 text-base" @click="<%= applyEvent %>">Postuler</button>
@@ -75,9 +76,10 @@
       <section aria-labelledby="tags-heading">
         <h2 id="tags-heading" class="mb-2 text-[13px] font-bold uppercase tracking-wide text-gray-500">Mots-clés</h2>
         <div class="flex flex-wrap gap-2">
-          <a class="chip !bg-brand-50" href="/offres<%= queryString({ secteur: job.sector }) %>"><%= job.sector %></a>
-          <a class="chip !bg-brand-50" href="/offres<%= queryString({ ville: job.location }) %>">Emploi à <%= job.location %></a>
-          <a class="chip !bg-brand-50" href="/offres<%= queryString({ contrat: job.contractType }) %>"><%= job.contractType %></a>
+          <a class="chip !bg-brand-50" href="<%= cat.path %>"><%= cat.plural %></a>
+          <% if (job.sector) { %><a class="chip !bg-brand-50" href="<%= cat.path %><%= queryString({ secteur: job.sector }) %>"><%= job.sector %></a><% } %>
+          <% if (cat.place !== 'country') { %><a class="chip !bg-brand-50" href="<%= cat.path %><%= queryString({ ville: job.location }) %>"><%= cat.short %> · <%= job.location %></a><% } %>
+          <% if (job.contractType) { %><a class="chip !bg-brand-50" href="<%= cat.path %><%= queryString({ contrat: job.contractType }) %>"><%= job.contractType %></a><% } %>
         </div>
       </section>
     </div>
@@ -90,5 +92,5 @@
   </div>
   <aside class="mt-6 px-4 sm:px-0 lg:mt-0"><%- include('../../partials/premiumSidebar') %></aside>
   </div>
-  <div class="mt-9 px-4 sm:px-0"><%- include('../../partials/tileSection', { id: 'similar-title', title: 'Offres similaires', href: `/offres${queryString({ secteur: job.sector })}`, posts: similarPosts }) %></div>
+  <div class="mt-9 px-4 sm:px-0"><%- include('../../partials/tileSection', { id: 'similar-title', title: isJob ? 'Offres similaires' : `Autres annonces : ${cat.plural}`, href: `${cat.path}${isJob ? queryString({ secteur: job.sector }) : ''}`, posts: similarPosts }) %></div>
 </div>

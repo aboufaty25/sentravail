@@ -34,6 +34,7 @@ src/
   services/      feedRanking, posts, jobs, follows, notifications, moderation, moderationActions,
                  verification, reactions, cv/ (CV PDF), cvStorage, storage, mail, refs, branding, adsConfig, googleConfig, googleIndexing, oauth, jobImport, cvShowcase
   middlewares/   auth, roles, csrf, upload, rateLimit, errors, flash
+  config/jobCategories.js  rubriques des annonces (emploi, spontanee, concours, bourse, immigration)
   migrations/    001… (idempotentes)
   views/         layouts, partials (postCard, postContent, cards/*, jobCard, applyModal,
                  loginPrompt, scamWarning, adSlot…), pages
@@ -95,8 +96,10 @@ docs/DEPLOIEMENT.md
 ## Design du site (décembre 2026, inspiré de jobsenegal.com à la demande du propriétaire)
 
 - **Mise en page de jobsenegal.com, identité SenTravail** : bleu nuit `brand-600` (#141b66), fond `page` (#f5f6fb), orange « Premium », police **Plus Jakarta Sans** hébergée sur le site (`/vendor/fonts`). Ne jamais reprendre le logo, les textes, les images ni les chiffres d'un autre site ; ne pas afficher de nombre d'abonnés inventé.
-- **En-tête** (`partials/navbar.ejs`) : logo, liens texte Accueil · Emploi · Stages · Concours · Communauté, recherche, « Publier une offre », Connexion (ou notifications + compte). Mobile : logo, recherche, menu latéral et rangée de pastilles. **Pied de page** bleu nuit (`partials/footer.ejs`) sur toutes les pages du site, sauf connexion/inscription et lecteur de CV.
-- **Accueil `/`** (`pages/home.ejs`) : offres Premium (= offres « À la une ») en slider, Offres d'emploi (12), Stages, bloc communauté, Vitrine des CV, Concours et événements, Conseils carrière. Une rubrique vide n'apparaît pas (`partials/tileSection.ejs`).
+- **En-tête** (`partials/navbar.ejs`) : logo, liens texte Accueil · Emploi ▾ (Offres d'emploi, Stages, Emploi spontané) · Concours · Bourses · Immigration · Communauté, recherche, « Publier une offre », Connexion (ou notifications + compte). Mobile : logo, recherche, menu latéral et rangée de pastilles. **Pied de page** bleu nuit (`partials/footer.ejs`) sur toutes les pages du site, sauf connexion/inscription et lecteur de CV.
+- **Accueil `/`** (`pages/home.ejs`) : bandeau de recherche (toutes les rubriques, compteurs réels), offres Premium (= offres « À la une ») en slider, Offres d'emploi (12, avec sous-rubriques Stages, CDI…), Emploi spontané, Concours, Bourses, Vitrine des CV, Immigration, Événements, Conseils carrière. **Pas de bloc « réseau social »** (retiré à la demande du propriétaire). Une rubrique vide n'apparaît pas aux visiteurs ; l'admin y voit un cadre « Publier une annonce » (`partials/tileSection.ejs`).
+- **Rubriques** (`jobs.category`, `src/config/jobCategories.js`, migration 019) : `emploi` `/offres` (**Stages = sous-catégorie**, contrat « Stage »), `spontanee` `/emploi-spontane`, `concours` `/concours` (avec les événements de type concours à venir), `bourse` `/bourses`, `immigration` `/immigration`. **Pas d'« Emplois Afrique »** (choix du propriétaire). Contrat obligatoire pour l'emploi seulement, secteur pour emploi et spontané, **pays** au lieu de la ville pour bourse et immigration. Bourse et immigration : comptes vérifiés et admin seulement (`canUseCategory`, vérifié côté serveur). `contractType` et `sector` peuvent donc être vides. `JobPosting` et API d'indexation : rubrique emploi uniquement. Une recherche `?q=` sur `/offres` couvre toutes les rubriques.
+- **Admin des offres** `/admin/offres` (`partials/admin/jobRow.ejs`, aussi sur le tableau de bord) : toutes les annonces, onglets En ligne / Premium / À examiner / Expirées / Masquées, recherche, rubrique ; Premium pour 7 à 90 jours, +7 jours, retirer, masquer, remettre en ligne, changer de rubrique, supprimer, seul ou par lot (`POST /admin/offres/actions`).
 - **Le fil social est sur `/communaute`** (`pages/community.ejs`, pages suivantes par `/fil`) ; après une publication, retour à `/communaute?nouveau=`.
 - **Carte de grille unique** : `partials/tile.ejs` (offre, événement, conseil). Badge vérifié seulement quand un recruteur vérifié publie pour sa propre entreprise. Colonne de droite des listes et des offres : `partials/premiumSidebar.ejs`. `/offres` : grille avec pagination numérotée (12 par page).
 - `fluid: true` dans `res.render` : la page gère elle-même sa largeur ; sinon trois colonnes, ou `wide`.
@@ -159,7 +162,7 @@ Aucun réel, aucun upload vidéo : ni onglet, ni route, ni modèle, ni code fron
 ## Fil d'actualité
 
 - En haut du fil : **les offres ouvertes publiées par un admin et les offres « À la une » (mise en avant approuvée par l'admin), mélangées et triées par date de publication, de la plus récente à la plus ancienne**, puis le fil classé (`pinnedJobs` dans `src/services/posts.js`). La page `/offres` suit le même ordre.
-- **Toutes les offres sont visibles par tous dès leur publication** (approuvées automatiquement). Chaque offre de recruteur est **automatiquement proposée à l'admin pour la mise à la une** (`featureStatus: 'pending'`, plus de case à cocher) ; l'admin approuve ou refuse dans `/admin/offres`.
+- **Toutes les offres sont visibles par tous dès leur publication** (approuvées automatiquement). Chaque offre de recruteur est **automatiquement proposée à l'admin pour la mise à la une** (`featureStatus: 'pending'`, plus de case à cocher) ; l'admin approuve ou refuse dans `/admin/offres?etat=demandes`.
 - Puis tri par score : `engagement = likes×1 + comments×3 + shares×5 + saves×2 + views×0.05`, `score = (engagement + 1) / (heures + 2)^1.5`, bonus ×1.5 si l'auteur est suivi, ×1.3 si l'offre/la recherche/l'événement correspond à la ville ou au secteur du lecteur. Recalcul à chaque interaction et toutes les 15 min.
 - Visibilité : « Mon réseau » = abonnés seulement ; publications en modération visibles seulement par l'auteur et l'admin.
 

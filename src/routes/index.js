@@ -89,6 +89,7 @@ router.get('/enregistrements', requireAuth, post.savedList);
 // Jobs (static paths before /offres/:slug)
 router.get('/evenements', events.index);
 router.get('/offres', job.index);
+for (const s of job.sections) router.get(s.path, s.handler); // /concours, /bourses…
 router.get('/offres-a-la-une', job.sidebarFeatured);
 router.get('/offres/nouvelle', ...recruiterOnly, job.newForm);
 router.post('/offres/nouvelle', ...recruiterOnly, postLimiter, jobUpload, job.create);
@@ -154,7 +155,8 @@ router.post('/signalements', requireAuth, actionLimiter, report.create);
 // Administration (admin only, checked server-side on every route)
 const adminOnly = [requireAuth, requireRole('admin'), admin.adminCounts];
 router.get('/admin', ...adminOnly, admin.dashboard);
-router.get('/admin/offres', ...adminOnly, admin.featureQueue);
+router.get('/admin/offres', ...adminOnly, admin.jobsIndex);
+router.post('/admin/offres/actions', ...adminOnly, admin.jobsAction);
 router.post('/admin/offres/:id/approuver', ...adminOnly, admin.approveFeature);
 router.post('/admin/offres/:id/refuser', ...adminOnly, admin.rejectFeature);
 router.post('/admin/offres/:id/retirer', ...adminOnly, admin.unfeature);

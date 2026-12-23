@@ -16,7 +16,7 @@
   <div class="card px-4 py-4 sm:rounded-lg">
     <a href="/mes-offres" class="mb-2 inline-flex items-center gap-1 text-sm font-medium text-gray-500 hover:underline"><%- icon('arrowLeft', 'w-4 h-4') %> Tableau de recrutement</a>
     <h1 class="text-xl font-bold">Candidatures reçues</h1>
-    <p class="text-sm text-gray-600"><a href="<%= job.url %>" class="font-medium hover:underline"><%= job.title %></a> · <%= job.location %> · <%= job.contractType %>
+    <p class="text-sm text-gray-600"><a href="<%= job.url %>" class="font-medium hover:underline"><%= job.title %></a> · <%= job.location %> · <%= job.contractType || categoryLabel(job) %>
       <% if (job.applyMode !== 'platform') { %> · <span class="text-gray-500"><%= job.applyMode === 'link' ? 'candidature par lien externe' : 'candidature par email' %></span><% } %></p>
 
     <%# Pipeline summary %>

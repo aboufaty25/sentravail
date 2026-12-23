@@ -21,7 +21,7 @@ afterAll(closeDb);
 test('empty site: home opens without empty sections', async () => {
   const html = (await request(app).get('/')).text;
   expect(html).toContain('Aucune offre ouverte');
-  for (const id of ['premium-title', 'home-jobs', 'home-internships', 'home-events', 'home-advice']) expect(html).not.toContain(`id="${id}"`);
+  for (const id of ['premium-title', 'home-jobs', 'home-concours', 'home-bourse', 'home-spontanee', 'home-immigration', 'home-events', 'home-advice']) expect(html).not.toContain(`id="${id}"`);
 });
 
 test('home sections: each publication in its place; hidden, expired and past ones are absent', async () => {
@@ -42,9 +42,9 @@ test('home sections: each publication in its place; hidden, expired and past one
   expect(section(html, 'premium-title')).toContain('Offre premium');
   expect(section(html, 'premium-title')).not.toContain('Offre ex premium');
   expect(section(html, 'home-jobs')).toContain('Offre ex premium');
-  expect(section(html, 'home-internships')).toContain('Stage RH');
-  expect(section(html, 'home-internships')).not.toContain('Offre premium');
-  expect(section(html, 'home-events')).toContain('Concours ENA');
+  expect(section(html, 'home-jobs')).toContain('Stage RH'); // internships are part of the job section
+  expect(section(html, 'home-concours')).toContain('Concours ENA');
+  expect(section(html, 'home-events')).toBeNull();
   expect(section(html, 'home-advice')).toContain('Réussir son entretien');
   for (const t of ['Offre clôturée', 'Offre bloquée', 'Offre bannie', 'Concours passé', 'Concours bloqué', 'Conseil réseau']) expect(html).not.toContain(t);
   expect(html).not.toContain('aria-label="Compte vérifié"'); // Ba SA is not verified

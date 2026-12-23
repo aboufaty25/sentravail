@@ -25,8 +25,11 @@ Job.init(
     // Offer image (poster/visual) chosen at publication: shown large in the feed and in link previews.
     image: { type: DataTypes.STRING(500) },
     location: { type: DataTypes.STRING(80), allowNull: false },
-    contractType: { type: DataTypes.ENUM(...CONTRACT_TYPES), allowNull: false },
-    sector: { type: DataTypes.STRING(80), allowNull: false },
+    // Section of the site (config/jobCategories). No index here: sync() would try to create it
+    // on existing databases before the migration adds the column.
+    category: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'emploi' },
+    contractType: { type: DataTypes.ENUM(...CONTRACT_TYPES) }, // empty for exams, scholarships…
+    sector: { type: DataTypes.STRING(80) },
     salary: { type: DataTypes.STRING(80) },
     description: { type: DataTypes.TEXT, allowNull: false },
     requirements: { type: DataTypes.TEXT },

@@ -13,9 +13,11 @@ const { absoluteUrl, imageUrl } = require('../utils/viewHelpers');
 const { baseScore, refreshScore } = require('../services/feedRanking');
 const { adjustCounter } = require('../utils/counters');
 const { CITIES, SECTORS, CONTRACT_TYPES } = require('../config/constants');
+const { JOB_CATEGORIES, JOB_CATEGORY_KEYS, categoryOf, categoryLabel, canUseCategory } = require('../config/jobCategories');
 
 const APPLY_LINK_VERIFIED = 'Le lien externe de candidature est réservé aux comptes vérifiés. Choisissez « Par email » ou demandez le badge vérifié.';
-const formLocals = { CITIES, SECTORS, CONTRACT_TYPES, noAds: true };
+const CATEGORY_TRUSTED = 'Cette rubrique est réservée aux comptes vérifiés. Choisissez une autre rubrique ou demandez le badge vérifié.';
+const formLocals = { CITIES, SECTORS, CONTRACT_TYPES, canUseCategory, noAds: true };
 
 function notFound() {
   const err = new Error("Cette offre n'existe pas ou n'est plus disponible.");
@@ -30,6 +32,7 @@ function forbidden() {
 }
 
 const jobFields = (d) => ({
+  category: d.category,
   title: d.title,
   companyName: d.companyName,
   location: d.location,
@@ -55,6 +58,7 @@ function newForm(req, res) {
     mode: 'create',
     errors: {},
     values: {
+      category: canUseCategory(u, req.query.categorie) ? req.query.categorie : 'emploi',
       companyName: u.companyName || '',
       // Recruiters manage applications on SenTravail by default; admins publish for other companies.
       applyMode: u.role === 'admin' ? 'email' : 'platform',
@@ -75,6 +79,9 @@ async function create(req, res) {
   }
   const d = parsed.data;
   const isAdmin = req.user.role === 'admin';
+  if (!canUseCategory(req.user, d.category)) {
+    return res.status(422).render('pages/jobs/form', { ...formLocals, title: 'Publier une offre', mode: 'create', errors: { category: CATEGORY_TRUSTED }, values: body });
+  }
   // Description: its visible text and its link targets (anti-scam filter, link rule).
   const texts = [d.title, d.companyName, rich.toText(d.description), ...rich.hrefs(d.description), d.salary, d.text];
   if (!moderation.canPostLinks(req.user) && moderation.hasExternalLink(texts)) {
@@ -158,12 +165,12 @@ async function show(req, res, next) {
     similarPosts,
     cvSlider,
     premium: premium.filter((p) => p.id !== post.id).slice(0, 5),
-    activeTab: j.contractType === 'Stage' ? 'internships' : 'jobs',
+    activeTab: activeTabOf(j.category),
     fluid: true,
     pendingApplicationId,
     autoApply: req.query.postuler === '1' && !pendingApplicationId,
     title: `${j.title} — ${j.companyName} (${j.location})`,
-    metaDescription: `${j.contractType} · ${j.location} · ${j.companyName}. ${rich.toText(j.description).replace(/\s+/g, ' ').slice(0, 120)}`,
+    metaDescription: `${j.contractType || categoryLabel(j)} · ${j.location} · ${j.companyName}. ${rich.toText(j.description).replace(/\s+/g, ' ').slice(0, 120)}`,
     ogType: 'article',
     canonical: `${env.APP_URL}${j.url}`,
     post,
@@ -215,7 +222,7 @@ function parseSalary(text) {
 // Google drops it from job results as soon as it re-reads the page.
 function jobPostingJsonLd(post) {
   const j = post.job;
-  if (j.isExpired || post.status !== 'published') return null;
+  if (j.isExpired || post.status !== 'published' || !categoryOf(j).jobPosting) return null;
   const contractMap = { CDI: 'FULL_TIME', CDD: 'TEMPORARY', Stage: 'INTERN', Freelance: 'CONTRACTOR', 'Temps partiel': 'PART_TIME', Journalier: 'PER_DIEM' };
   const address = { '@type': 'PostalAddress', addressLocality: j.location, addressCountry: 'SN' };
   if (REGIONS[j.location]) address.addressRegion = REGIONS[j.location];
@@ -265,7 +272,7 @@ async function editForm(req, res) {
     mode: 'edit',
     job: post.job,
     errors: {},
-    values: { ...post.job.get({ plain: true }), description: mergedDescription(post.job), text: post.text || '', isOfficial: post.job.isOfficial ? 'on' : '' },
+    values: { ...post.job.get({ plain: true }), country: categoryOf(post.job).place === 'city' ? '' : post.job.location, description: mergedDescription(post.job), text: post.text || '', isOfficial: post.job.isOfficial ? 'on' : '' },
   });
 }
 
@@ -287,6 +294,9 @@ async function update(req, res) {
   if (d.applyMode === 'link' && !moderation.canPostLinks(req.user)) {
     return res.status(422).render('pages/jobs/form', { ...formLocals, title: "Modifier l'offre", mode: 'edit', job: post.job, errors: { applyUrl: APPLY_LINK_VERIFIED }, values: body });
   }
+  if (d.category !== post.job.category && !canUseCategory(req.user, d.category)) {
+    return res.status(422).render('pages/jobs/form', { ...formLocals, title: "Modifier l'offre", mode: 'edit', job: post.job, errors: { category: CATEGORY_TRUSTED }, values: body });
+  }
   // An edit introducing banned terms sends the offer back to moderation.
   const found = req.user.role === 'admin' ? [] : await moderation.findBannedTerms([...texts, d.applyMode === 'link' ? d.applyUrl : '']);
   if (found.length) await post.update({ status: 'pending_approval', moderationReason: 'filter', moderationNote: `Termes détectés : ${found.join(', ')}`.slice(0, 300) });
@@ -297,10 +307,12 @@ async function update(req, res) {
   else if (body.removeImage === 'on') changes.image = null;
   if (logoFile) changes.companyLogo = await saveImage(logoFile.buffer, 'logos');
   else if (body.removeLogo === 'on') changes.companyLogo = null;
+  const wasIndexed = categoryOf(post.job).jobPosting;
   await post.job.update(changes); // slug is kept so shared links keep working
   await post.update({ text: d.text || null });
   // Held by the filter: the page is hidden, Google must drop it; otherwise re-read it.
-  indexing.notifyJob(post.job, post.status === 'published' ? 'URL_UPDATED' : 'URL_DELETED');
+  // Moved out of the job sections: Google re-reads the page to drop it from its job results.
+  indexing.notifyJob(wasIndexed ? { slug: post.job.slug } : post.job, post.status === 'published' ? 'URL_UPDATED' : 'URL_DELETED');
   req.flash('success', 'Offre mise à jour.');
   return res.redirect(post.job.url);
 }
@@ -316,20 +328,40 @@ async function destroy(req, res) {
 
 // ---------- Search & lists ----------
 
-async function index(req, res) {
-  const filters = searchSchema.parse(req.query);
-  const result = await jobs.search(filters, req.user);
-  const pages = Math.max(1, Math.ceil(result.total / jobs.SEARCH_PAGE_SIZE));
-  const locals = { ...result, filters, page: filters.page, pages, premium: await jobs.featuredJobs(req.user, 5), CITIES, SECTORS, CONTRACT_TYPES };
-  const parts = [filters.q, filters.contrat, filters.secteur, filters.ville && `à ${filters.ville}`].filter(Boolean);
-  return res.render('pages/jobs/index', {
-    title: parts.length ? `Offres d'emploi : ${parts.join(' · ')}` : "Offres d'emploi au Sénégal",
-    metaDescription: `${result.total} offres d'emploi au Sénégal${filters.ville ? ` à ${filters.ville}` : ''} : CDI, CDD, stages… Postulez gratuitement sur SenTravail.`,
-    activeTab: filters.contrat === 'Stage' ? 'internships' : 'jobs',
-    fluid: true,
-    ...locals,
-  });
+const activeTabOf = (key) => (['concours', 'bourse', 'immigration'].includes(key) ? key : 'jobs');
+
+// List page of one section. A keyword search on /offres covers every section.
+function listPage(key) {
+  const cat = JOB_CATEGORIES[key];
+  return async (req, res) => {
+    const filters = searchSchema.parse(req.query);
+    if (!cat.contract) filters.contrat = '';
+    const everywhere = key === 'emploi' && !!filters.q && !filters.contrat;
+    const [result, premium, events] = await Promise.all([
+      jobs.search({ ...filters, category: everywhere ? undefined : key }, req.user),
+      jobs.featuredJobs(req.user, 5),
+      // Exams announced by members as events, with their date.
+      key === 'concours' && filters.page === 1 && !filters.q && !filters.ville ? posts.upcomingEvents('concours') : [],
+    ]);
+    const pages = Math.max(1, Math.ceil(result.total / jobs.SEARCH_PAGE_SIZE));
+    const stage = filters.contrat === 'Stage';
+    const name = stage && key === 'emploi' ? 'Stages' : cat.plural;
+    const parts = [filters.q, stage ? '' : filters.contrat, filters.secteur, filters.ville && `à ${filters.ville}`].filter(Boolean);
+    return res.render('pages/jobs/index', {
+      title: parts.length ? `${name} : ${parts.join(' · ')}` : cat.place === 'city' ? `${name} au Sénégal` : name,
+      metaDescription: key === 'emploi'
+        ? `${result.total} offres d'emploi au Sénégal${filters.ville ? ` à ${filters.ville}` : ''} : CDI, CDD, stages… Postulez gratuitement sur SenTravail.`
+        : cat.intro,
+      activeTab: activeTabOf(key),
+      fluid: true,
+      ...result, filters, page: filters.page, pages, premium, events, everywhere, name, cat, categoryKey: key,
+      PLACES: cat.place === 'city' ? CITIES : [],
+      SECTORS, CONTRACT_TYPES,
+    });
+  };
 }
+const index = listPage('emploi');
+const sections = JOB_CATEGORY_KEYS.filter((k) => k !== 'emploi').map((k) => ({ path: JOB_CATEGORIES[k].path, handler: listPage(k) }));
 
 async function mine(req, res) {
   const list = await Post.findAll({
@@ -360,4 +392,4 @@ async function sidebarFeatured(req, res) {
   res.render('partials/featuredSidebar', { layout: false, posts: list });
 }
 
-module.exports = { sidebarFeatured, newForm, create, show, editForm, update, destroy, index, mine, byRecruiter, jobPostingJsonLd, parseSalary };
+module.exports = { sections, sidebarFeatured, newForm, create, show, editForm, update, destroy, index, mine, byRecruiter, jobPostingJsonLd, parseSalary };

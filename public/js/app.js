@@ -3,6 +3,13 @@
   const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content || '';
   const toast = (message, type) => window.dispatchEvent(new CustomEvent('toast', { detail: { message, type } }));
 
+  // Phones: the current section stays visible in the scrolling row of chips.
+  document.addEventListener('DOMContentLoaded', () => {
+    const row = document.querySelector('[data-chips]');
+    const on = row?.querySelector('.is-active');
+    if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  });
+
   // ---------- Collapsing header (Facebook Android behaviour) ----------
   document.addEventListener('DOMContentLoaded', () => {
     const header = document.getElementById('app-header');

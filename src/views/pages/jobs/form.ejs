@@ -2,13 +2,25 @@
 <div class="card rounded-lg px-4 py-5 sm:px-6">
   <div class="mb-4 flex items-center gap-2">
     <a href="<%= mode === 'edit' ? job.url : '/' %>" class="icon-btn !bg-transparent" aria-label="Retour"><%- icon('arrowLeft', 'w-5 h-5') %></a>
-    <h1 class="text-xl font-semibold"><%= mode === 'edit' ? "Modifier l'offre" : "Publier une offre d'emploi" %></h1>
+    <h1 class="text-xl font-semibold"><%= mode === 'edit' ? "Modifier l'offre" : 'Publier une annonce' %></h1>
   </div>
   <% if (Object.keys(err).length) { %><p class="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">Corrigez les champs indiqués en rouge.</p><% } %>
 
-  <form method="post" action="<%= action %>?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="space-y-4" novalidate>
-    <%- include('../../partials/field', { name: 'title', label: 'Intitulé du poste *', placeholder: 'Ex. Comptable confirmé(e)', required: true }) %>
-    <%- include('../../partials/field', { name: 'companyName', label: 'Entreprise *', autocomplete: 'organization', required: true }) %>
+  <form method="post" action="<%= action %>?_csrf=<%= csrfToken %>" enctype="multipart/form-data" class="space-y-4" novalidate x-data="{ cat: '<%= Object.hasOwn(JOB_CATEGORIES, String(v.category)) ? v.category : 'emploi' %>' }">
+    <fieldset>
+      <legend class="label">Rubrique *</legend>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <% Object.entries(JOB_CATEGORIES).forEach(([key, c]) => { const ok = canUseCategory(currentUser, key) || (mode === 'edit' && job.category === key); %>
+          <label class="flex items-center gap-2.5 rounded-xl border p-2.5 <%= ok ? 'cursor-pointer' : 'opacity-60' %>" :class="cat === '<%= key %>' ? 'border-brand-600 bg-brand-50' : 'border-line'">
+            <input type="radio" name="category" value="<%= key %>" x-model="cat" class="h-4 w-4 shrink-0" <%= ok ? '' : 'disabled' %> <%= (v.category || 'emploi') === key ? 'checked' : '' %>>
+            <span class="min-w-0"><span class="block text-sm font-bold leading-tight"><%= c.short %></span><span class="mt-0.5 block text-xs leading-tight text-gray-500"><%= ok ? c.hint : 'Réservé aux comptes vérifiés' %></span></span>
+          </label>
+        <% }) %>
+      </div>
+      <% if (err.category) { %><p class="field-error"><%= err.category %></p><% } %>
+    </fieldset>
+    <%- include('../../partials/field', { name: 'title', label: "Titre de l'annonce *", placeholder: 'Ex. Comptable confirmé(e), Concours ENA 2027', required: true }) %>
+    <%- include('../../partials/field', { name: 'companyName', label: 'Entreprise ou organisme *', autocomplete: 'organization', required: true }) %>
     <% const logoNow = mode === 'edit' ? job.companyLogo : (currentUser.role === 'admin' ? null : currentUser.companyLogo); %>
     <div x-data="{ preview: <%= logoNow ? `'${imageUrl(logoNow, 160)}'` : 'null' %> }" class="flex items-start gap-3">
       <span class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-white">
@@ -37,9 +49,9 @@
       <% } %>
     </div>
     <div class="grid gap-4 sm:grid-cols-3">
-      <% [['location', 'Ville *', CITIES], ['contractType', 'Contrat *', CONTRACT_TYPES], ['sector', 'Secteur *', SECTORS]].forEach(([name, label, options]) => { %>
-        <div>
-          <label for="f-<%= name %>" class="label"><%= label %></label>
+      <% [['location', 'Ville *', CITIES, 'place', 'city'], ['contractType', 'Contrat *', CONTRACT_TYPES, 'contract', true], ['sector', 'Secteur', SECTORS]].forEach(([name, label, options, prop, val]) => { const shown = prop && Object.keys(JOB_CATEGORIES).filter(k => JOB_CATEGORIES[k][prop] === val).map(k => `'${k}'`).join(','); %>
+        <div <%- shown ? `x-show="[${shown}].includes(cat)"` : '' %>>
+          <label for="f-<%= name %>" class="label"><%= label %><% if (name === 'sector') { %> <span x-text="[<%= Object.keys(JOB_CATEGORIES).filter(k => JOB_CATEGORIES[k].sector).map(k => `'${k}'`).join(',') %>].includes(cat) ? '*' : '(facultatif)'">*</span><% } %></label>
           <select id="f-<%= name %>" name="<%= name %>" class="input <%= err[name] ? 'input-error' : '' %>" required>
             <option value="">— Choisir —</option>
             <% options.forEach(o => { %><option <%= v[name] === o ? 'selected' : '' %>><%= o %></option><% }) %>
@@ -47,13 +59,19 @@
           <% if (err[name]) { %><p class="field-error"><%= err[name] %></p><% } %>
         </div>
       <% }) %>
+      <div x-cloak x-show="['bourse','immigration'].includes(cat)">
+        <label for="f-country" class="label">Pays *</label>
+        <input id="f-country" name="country" list="countries" maxlength="80" autocomplete="off" value="<%= v.country || '' %>" placeholder="Ex. Canada, Maroc" class="input <%= err.country ? 'input-error' : '' %>">
+        <datalist id="countries"><% ['Sénégal', 'Algérie', "Côte d'Ivoire", 'Maroc', 'Tunisie', 'Allemagne', 'Belgique', 'Canada', 'Chine', 'Espagne', 'États-Unis', 'France', 'Inde', 'Italie', 'Japon', 'Portugal', 'Royaume-Uni', 'Suisse', 'Turquie'].forEach(c => { %><option value="<%= c %>"></option><% }) %></datalist>
+        <% if (err.country) { %><p class="field-error"><%= err.country %></p><% } %>
+      </div>
     </div>
     <div class="grid gap-4 sm:grid-cols-2">
-      <%- include('../../partials/field', { name: 'salary', label: 'Salaire (facultatif)', placeholder: 'Ex. 350 000 – 450 000 FCFA / mois' }) %>
+      <%- include('../../partials/field', { name: 'salary', label: 'Salaire ou montant (facultatif)', placeholder: 'Ex. 350 000 – 450 000 FCFA / mois' }) %>
       <%- include('../../partials/field', { name: 'deadline', type: 'date', label: 'Date limite de candidature' }) %>
     </div>
     <div>
-      <label for="f-description" id="f-description-label" class="label">Description du poste *</label>
+      <label for="f-description" id="f-description-label" class="label">Description *</label>
       <%- include('../../partials/richEditor', { name: 'description', id: 'f-description', value: v.description, error: err.description, max: 8000,
         links: currentUser.isVerified || currentUser.role === 'admin',
         placeholder: 'Missions, profil recherché (diplômes, expérience, compétences), avantages, horaires…' }) %>

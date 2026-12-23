@@ -1,10 +1,19 @@
-<%# Titled grid of cards; nothing when empty. title, href, posts, id %>
+<%# Titled grid of cards; nothing when empty, except an empty section shown to admins so that
+    they can fill it. title, href, posts, id; tabs (sub-sections) and category optional. %>
 <% if (posts.length) { %>
 <section aria-labelledby="<%= id %>">
   <div class="mb-3 flex items-center justify-between gap-3">
     <h2 id="<%= id %>" class="section-title"><%= title %></h2>
     <a href="<%= href %>" class="see-all">Voir tout <%- icon('arrowRight', 'w-3.5 h-3.5') %></a>
   </div>
+  <% if (locals.tabs) { %>
+    <nav class="-mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="<%= title %> par contrat"><% tabs.forEach(([url, label]) => { %><a href="<%= url %>" class="chip"><%= label %></a><% }) %></nav>
+  <% } %>
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-[18px] lg:grid-cols-4"><% posts.forEach(post => { %><%- include('tile', { post }) %><% }) %></div>
+</section>
+<% } else if (locals.category && currentUser && currentUser.role === 'admin') { %>
+<section data-admin-empty="<%= category %>" class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-dashed border-brand-200 bg-white p-4">
+  <div><h2 class="section-title"><%= title %></h2><p class="mt-1 text-sm text-gray-600">Rubrique vide : elle apparaîtra aux visiteurs dès la première annonce. Vous seul voyez ce message.</p></div>
+  <a href="/offres/nouvelle?categorie=<%= category %>" class="btn-primary text-[13px]"><%- icon('plus', 'w-4 h-4') %> Publier une annonce</a>
 </section>
 <% } %>

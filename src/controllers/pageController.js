@@ -1,28 +1,33 @@
 const env = require('../config/env');
 const { Post } = require('../models');
-const { feedPage, hydrate, postInclude, latest } = require('../services/posts');
+const { feedPage, hydrate, postInclude, latest, upcomingEvents } = require('../services/posts');
 const jobs = require('../services/jobs');
+const { JOB_CATEGORY_KEYS } = require('../config/jobCategories');
 const cvShowcase = require('../services/cvShowcase');
 
-const HOME_ALL = { q: '', ville: '', secteur: '', contrat: '', page: 1 };
+const HOME_SECTIONS = JOB_CATEGORY_KEYS.filter((k) => k !== 'emploi');
 
-// Home page: a storefront of card grids (premium offers, latest offers, CVs, internships, events, tips).
+// Home page: a storefront of card grids (premium offers, one grid per section, CVs, events, tips).
 async function home(req, res) {
-  const startOfToday = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
-  const [premium, offers, internships, events, advice, cvSlider] = await Promise.all([
+  const [premium, offers, exams, events, advice, cvSlider, counts, ...lists] = await Promise.all([
     jobs.featuredJobs(req.user, 8),
-    jobs.search(HOME_ALL, req.user),
-    jobs.search({ ...HOME_ALL, contrat: 'Stage' }, req.user),
-    latest('event', { limit: 8, since: startOfToday }),
+    jobs.search({ category: 'emploi' }, req.user),
+    upcomingEvents('concours'),
+    upcomingEvents(null, { except: 'concours' }),
     latest('advice', { limit: 4 }),
     cvShowcase.slider(),
+    jobs.countByCategory(),
+    ...HOME_SECTIONS.map((category) => jobs.search({ category, limit: 8 }, req.user)),
   ]);
+  const sections = Object.fromEntries(HOME_SECTIONS.map((k, i) => [k, lists[i].posts]));
+  sections.concours = [...sections.concours, ...exams].slice(0, 8);
+  counts.concours = Math.max(counts.concours || 0, sections.concours.length);
   return res.render('pages/home', {
-    title: "SenTravail — Offres d'emploi, stages et concours au Sénégal",
-    metaDescription: "Offres d'emploi, stages, concours, salons de recrutement et conseils carrière au Sénégal. Postulez gratuitement, même sans compte.",
+    title: "SenTravail — Offres d'emploi, concours et bourses au Sénégal",
+    metaDescription: "Offres d'emploi, stages, concours, bourses et conseils carrière au Sénégal. Postulez gratuitement, même sans compte.",
     canonical: `${env.APP_URL}/`,
     activeTab: 'home', fluid: true,
-    premium, offers: offers.posts, internships: internships.posts.slice(0, 8), events, advice, cvSlider,
+    premium, offers: offers.posts, sections, counts, events, advice, cvSlider,
   });
 }
 

@@ -2,16 +2,25 @@
 <% const tile = (label, value, sub, href, alert) => `<a href="${href}" class="card block rounded-lg p-4 hover:ring-2 hover:ring-brand-200 ${alert ? 'ring-2 ring-amber-300' : ''}"><p class="text-sm text-gray-500">${label}</p><p class="mt-1 text-3xl font-bold">${value}</p>${sub ? `<p class="mt-1 text-xs text-gray-500">${sub}</p>` : ''}</a>`; %>
 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
   <%- tile('Utilisateurs', formatCount(stats.users), `+${stats.newUsers} cette semaine · ${stats.bannedUsers} suspendu(s)`, '/admin/utilisateurs') %>
-  <%- tile('Offres actives', formatCount(stats.jobsActive), `${stats.featuredNow} à la une`, '/offres') %>
+  <%- tile('Offres actives', formatCount(stats.jobsActive), `${stats.featuredNow} en Premium`, '/admin/offres?etat=ouvertes') %>
   <%- tile('Candidatures envoyées', formatCount(stats.applications), `+${stats.applications7} cette semaine`, '/admin/candidatures') %>
-  <%- tile('Publications', formatCount(stats.postsCount), 'hors offres', '/') %>
+  <%- tile('Publications', formatCount(stats.postsCount), 'hors offres', '/communaute') %>
   <%- tile('Bloqués par le filtre', adminCounts.filtered || 0, 'publications et commentaires à vérifier', '/admin/moderation', (adminCounts.filtered || 0) > 0) %>
   <%- tile('Signalements à traiter', stats.openReports, 'contenus signalés', '/admin/signalements', stats.openReports > 0) %>
   <%- tile('Badges à vérifier', adminCounts.verifications || 0, 'demandes de recruteurs', '/admin/verifications', (adminCounts.verifications || 0) > 0) %>
-  <%- tile('Demandes de mise à la une', stats.pendingFeature, 'en attente de décision', '/admin/offres', stats.pendingFeature > 0) %>
+  <%- tile('Demandes Premium', stats.pendingFeature, 'offres de recruteurs à examiner', '/admin/offres?etat=demandes', stats.pendingFeature > 0) %>
   <%- tile('Candidats', formatCount(stats.roles.candidate || 0), '', '/admin/utilisateurs?role=candidate') %>
   <%- tile('Recruteurs', formatCount(stats.roles.recruiter || 0), '', '/admin/utilisateurs?role=recruiter') %>
 </div>
+
+<section class="card mt-3 rounded-lg p-4" aria-labelledby="latest-offers">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 id="latest-offers" class="text-lg font-bold">Dernières offres</h2>
+    <span class="flex gap-2"><a href="/admin/offres" class="btn-light !px-3 text-[13px]">Voir toutes les offres</a><a href="/offres/nouvelle" class="btn-primary !px-3 text-[13px]"><%- icon('plus', 'w-4 h-4') %> Publier</a></span>
+  </div>
+  <% if (!latestJobs.length) { %><p class="mt-2 text-sm text-gray-500">Aucune offre pour le moment.</p><% } %>
+  <ul class="mt-3 divide-y divide-line"><% latestJobs.forEach(p => { %><%- include('../../partials/admin/jobRow', { p }) %><% }) %></ul>
+</section>
 
 <%- include('../../partials/atsAdminSummary') %>
 

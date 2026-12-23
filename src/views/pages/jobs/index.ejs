@@ -1,41 +1,52 @@
 <%
-  const activeFilters = [filters.ville, filters.secteur, filters.contrat].filter(Boolean).length;
-  const stage = filters.contrat === 'Stage';
-  const heading = stage ? 'Stages' : "Offres d'emploi";
-  const url = (over) => `/offres${queryString({ q: filters.q, ville: filters.ville, secteur: filters.secteur, contrat: filters.contrat, ...over })}`;
+  const emploi = categoryKey === 'emploi';
+  const stage = emploi && filters.contrat === 'Stage';
+  const heading = everywhere ? 'Résultats de recherche' : name;
+  const url = (over) => `${cat.path}${queryString({ q: filters.q, ville: filters.ville, secteur: filters.secteur, contrat: filters.contrat, ...over })}`;
+  const selects = [PLACES.length && ['ville', 'Ville', 'toutes', PLACES], cat.sector && ['secteur', 'Secteur', 'tous', SECTORS]].filter(Boolean);
+  const noun = emploi ? 'offre' : 'annonce';
+  const total2 = total + events.length;
 %>
 <div class="mx-auto max-w-[1247px] px-4 pb-10">
-  <%- include('../../partials/breadcrumb', { items: [['/', 'Accueil'], ['', heading]] }) %>
+  <%- include('../../partials/breadcrumb', { items: stage ? [['/', 'Accueil'], ['/offres', 'Emploi'], ['', heading]] : [['/', 'Accueil'], ['', heading]] }) %>
   <%- include('../../partials/flash') %>
   <div class="gap-7 lg:grid lg:grid-cols-[minmax(0,1fr)_336px]">
     <div class="min-w-0">
       <h1 class="text-[26px] font-bold leading-tight text-brand-600 sm:text-[33px]"><%= heading %></h1>
-      <p class="mt-1.5 max-w-[720px] text-[14.5px] leading-6 text-gray-600"><%= stage ? 'Trouvez un stage dans une entreprise ou une institution au Sénégal.' : "Découvrez les offres d'emploi des entreprises et institutions qui recrutent au Sénégal : CDI, CDD, stages et missions, dans tous les secteurs d'activité." %></p>
-      <form method="get" action="/offres" class="mt-4" role="search">
+      <p class="mt-1.5 max-w-[720px] text-[14.5px] leading-6 text-gray-600"><%= stage ? 'Trouvez un stage dans une entreprise ou une institution au Sénégal.' : everywhere ? `Emplois, concours, bourses et autres annonces pour « ${filters.q} ».` : cat.intro %></p>
+      <form method="get" action="<%= cat.path %>" class="mt-4" role="search">
         <div class="flex max-w-[560px] items-center rounded-2xl border border-line bg-white p-1.5 shadow-card focus-within:ring-2 focus-within:ring-brand-200">
           <span class="px-2.5 text-gray-500"><%- icon('search', 'w-5 h-5') %></span>
           <input name="q" type="search" value="<%= filters.q %>" placeholder="Métier, entreprise, mot-clé" aria-label="Métier, entreprise, mot-clé" class="min-w-0 flex-1 bg-transparent py-2 text-base focus:outline-none">
           <button class="btn-primary !px-3.5 !py-2.5 text-[13px]">Rechercher</button>
         </div>
-        <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <% [['ville', 'Ville', 'toutes', CITIES], ['secteur', 'Secteur', 'tous', SECTORS], ['contrat', 'Contrat', 'tous', CONTRACT_TYPES]].forEach(([name, label, all, options], i) => { %>
-            <select name="<%= name %>" aria-label="<%= label %>" class="input !py-2.5 <%= i === 2 ? 'col-span-2 sm:col-span-1' : '' %>" x-data @change="$el.form.requestSubmit()">
+        <% if (filters.contrat) { %><input type="hidden" name="contrat" value="<%= filters.contrat %>"><% } %>
+        <% if (selects.length) { %><div class="mt-3 grid max-w-[560px] gap-2 <%= selects.length > 1 ? 'grid-cols-2' : '' %>">
+          <% selects.forEach(([name, label, all, options]) => { %>
+            <select name="<%= name %>" aria-label="<%= label %>" class="input !py-2.5" x-data @change="$el.form.requestSubmit()">
               <option value=""><%= label %> : <%= all %></option>
               <% options.forEach(o => { %><option <%= filters[name] === o ? 'selected' : '' %>><%= o %></option><% }) %>
             </select>
           <% }) %>
-        </div>
+        </div><% } %>
       </form>
-      <p class="my-4 text-sm text-gray-600"><strong><%= total %></strong> offre<%= total > 1 ? 's' : '' %> disponible<%= total > 1 ? 's' : '' %>
-        <% if (filters.q || activeFilters) { %> · <a href="/offres" class="font-bold text-brand-600 hover:underline">Effacer les filtres</a><% } %></p>
-      <% if (!posts.length) { %>
+      <% if (cat.contract) { %>
+        <nav class="-mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden" aria-label="Type de contrat">
+          <% [['', 'Toutes'], ['Stage', 'Stages'], ...CONTRACT_TYPES.filter(c => c !== 'Stage').map(c => [c, c])].forEach(([value, label]) => { const on = filters.contrat === value; %>
+            <a href="<%= url({ contrat: value }) %>" class="chip <%= on ? 'is-active' : '' %>" <%= on ? 'aria-current=page' : '' %>><%= label %></a>
+          <% }) %>
+        </nav>
+      <% } %>
+      <p class="my-4 text-sm text-gray-600"><strong><%= total2 %></strong> <%= noun %><%= total2 > 1 ? 's' : '' %> disponible<%= total2 > 1 ? 's' : '' %>
+        <% if (filters.q || filters.ville || filters.secteur || filters.contrat) { %> · <a href="<%= cat.path %>" class="font-bold text-brand-600 hover:underline">Effacer les filtres</a><% } %></p>
+      <% if (!total2) { const filtered = filters.q || filters.ville || filters.secteur || filters.contrat; %>
         <section class="card rounded-2xl px-4 py-10 text-center">
-          <span class="mx-auto block w-fit text-gray-400"><%- icon('briefcase', 'w-12 h-12') %></span>
-          <p class="mt-3 font-semibold">Aucune offre ne correspond à votre recherche</p>
-          <p class="mt-1 text-sm text-gray-500">Essayez d'autres mots-clés ou retirez des filtres.</p>
+          <span class="mx-auto block w-fit text-gray-400"><%- icon(cat.icon, 'w-12 h-12') %></span>
+          <p class="mt-3 font-semibold"><%= filtered ? `Aucune ${noun} ne correspond à votre recherche` : `Aucune ${noun} ouverte pour le moment` %></p>
+          <p class="mt-1 text-sm text-gray-500"><%= filtered ? "Essayez d'autres mots-clés ou retirez des filtres." : 'Revenez bientôt : cette rubrique est mise à jour régulièrement.' %></p>
         </section>
       <% } %>
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-[18px]"><% posts.forEach(post => { %><%- include('../../partials/tile', { post }) %><% }) %></div>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-[18px]"><% [...events, ...posts].forEach(post => { %><%- include('../../partials/tile', { post }) %><% }) %></div>
       <%- include('../../partials/pagination', { page, pages, link: (n) => url({ page: n > 1 ? n : '' }) }) %>
     </div>
     <aside class="mt-9 lg:mt-0"><%- include('../../partials/premiumSidebar') %></aside>

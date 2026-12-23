@@ -1,7 +1,7 @@
 <%
   const col = (title, links) => ({ title, links });
   const cols = [
-    col('Catégories', [['/offres', "Offres d'emploi"], ['/offres?contrat=Stage', 'Stages'], ['/evenements', 'Concours et événements'], ['/communaute', 'Communauté']]),
+    col('Catégories', [['/offres', "Offres d'emploi"], ['/offres?contrat=Stage', 'Stages'], ...Object.entries(JOB_CATEGORIES).filter(([k]) => k !== 'emploi').map(([, c]) => [c.path, c.plural]), ['/evenements', 'Événements'], ['/communaute', 'Communauté']]),
     col('Liens utiles', [['/confidentialite', 'Politique de confidentialité'], ['/conditions', "Conditions d'utilisation"], ['/a-propos', 'À propos'], ['/contact', 'Contact'], ...(adsEnabled ? [['/confidentialite#cookies', 'Cookies']] : [])]),
   ];
 %>
@@ -10,7 +10,7 @@
     <div>
       <% if (brand.customLogo) { %><span class="inline-block rounded-xl bg-white px-3 py-2"><img src="<%= brand.logo %>" alt="" loading="lazy" class="h-9 w-auto max-w-[180px] object-contain"></span>
       <% } else { %><p class="text-[28px] font-extrabold leading-none tracking-tight">sentravail</p><% } %>
-      <p class="mt-4 max-w-[340px] text-[14.5px] leading-6 text-white/75">Votre plateforme de référence pour trouver un emploi ou un stage, préparer un concours et rencontrer les recruteurs au Sénégal.</p>
+      <p class="mt-4 max-w-[340px] text-[14.5px] leading-6 text-white/75">Votre plateforme de référence pour trouver un emploi, un stage ou une bourse, préparer un concours et rencontrer les recruteurs au Sénégal.</p>
     </div>
     <% cols.forEach(c => { %>
       <nav aria-label="<%= c.title %>">

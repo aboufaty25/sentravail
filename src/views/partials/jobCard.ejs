@@ -24,7 +24,7 @@
 <% } %>
     <ul class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-gray-600">
       <li class="inline-flex items-center gap-1"><%- icon('pin', 'w-4 h-4') %> <%= job.location %></li>
-      <li class="inline-flex items-center gap-1"><%- icon('briefcase', 'w-4 h-4') %> <%= job.contractType %></li>
+      <li class="inline-flex items-center gap-1"><%- icon(categoryOf(job).icon, 'w-4 h-4') %> <%= job.contractType || categoryLabel(job) %></li>
       <% if (job.salary) { %><li class="inline-flex items-center gap-1"><%- icon('money', 'w-4 h-4') %> <%= job.salary %></li><% } %>
       <% if (job.deadline) { %>
         <li class="inline-flex items-center gap-1 <%= left !== null && left <= 3 && left >= 0 ? 'font-semibold text-red-600' : '' %>"><%- icon('calendar', 'w-4 h-4') %>

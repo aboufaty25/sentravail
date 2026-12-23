@@ -13,7 +13,7 @@ const AVAILABILITIES = ['Immédiatement', 'Sous 1 mois', 'Sous 3 mois', "En post
 // slug = URL segment of /publier/:slug
 const TYPES = {
   job: {
-    slug: 'offre', label: "Offre d'emploi", description: 'Publier un poste à pourvoir',
+    slug: 'offre', label: "Offre d'emploi", description: 'Emploi, stage, concours, bourse…',
     icon: 'briefcase', color: 'text-brand-600 bg-brand-50', verb: 'a publié une offre',
   },
   job_search: {

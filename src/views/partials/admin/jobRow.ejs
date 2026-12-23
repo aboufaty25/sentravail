@@ -1,0 +1,48 @@
+<%# One offer of the admin lists, with every action. p, back, counts; selectable: bulk checkbox. %>
+<% const j = p.job; const premium = isPremium(p); const live = p.status === 'published'; const n = counts[p.id] || 0;
+   const hidden = `<input type="hidden" name="_csrf" value="${csrfToken}"><input type="hidden" name="back" value="${escapeHtml(back)}"><input type="hidden" name="ids" value="${p.id}">`; %>
+<li class="py-4 first:pt-1 last:pb-1" x-data="{ more: false, reject: false }" data-admin-job="<%= p.id %>">
+  <div class="flex items-start gap-3">
+    <% if (locals.selectable) { %><input type="checkbox" name="ids" value="<%= p.id %>" form="bulk" data-bulk-item class="mt-4 h-5 w-5 shrink-0 rounded border-gray-300" aria-label="Sélectionner « <%= j.title %> »"><% } %>
+    <% if (j.image) { %><img src="<%= imageUrl(j.image, 160) %>" alt="" loading="lazy" class="h-12 w-16 shrink-0 rounded-lg object-cover"><% } else { %><%- include('../companyLogo', { job: j, size: 'w-12 h-12' }) %><% } %>
+    <div class="min-w-0 flex-1">
+      <a href="<%= j.url %>" class="font-bold leading-snug hover:underline"><%= j.title %></a>
+      <p class="text-[13px] text-gray-600"><%= j.companyName %> · <%= j.location %><%= j.contractType ? ` · ${j.contractType}` : '' %></p>
+      <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+        <% if (premium) { %><span class="pill-premium"><%- icon('crown', 'w-3 h-3') %> Premium · jusqu'au <%= formatDate(p.featuredUntil) %></span><% } %>
+        <span class="rounded-full bg-brand-50 px-2 py-1 leading-none text-brand-700"><%= categoryLabel(j) %></span>
+        <% if (!live) { %><span class="rounded-full bg-gray-800 px-2 py-1 leading-none text-white"><%= p.status === 'rejected' ? 'Masquée' : 'Bloquée, à vérifier' %></span>
+        <% } else if (j.isExpired) { %><span class="rounded-full bg-gray-200 px-2 py-1 leading-none text-gray-700">Expirée</span>
+        <% } else { %><span class="rounded-full bg-green-100 px-2 py-1 leading-none text-green-800">En ligne</span><% } %>
+      </div>
+      <p class="mt-1.5 text-xs text-gray-500">Par <a href="/profil/<%= p.author.username %>" class="hover:underline"><%= p.author.fullName %></a> · <%= formatDate(p.createdAt) %><%= j.deadline ? ` · limite ${formatDate(j.deadline)}` : '' %> · <%= formatCount(p.viewsCount) %> vue<%= p.viewsCount > 1 ? 's' : '' %> · <a href="/mes-offres/<%= j.slug %>/candidatures" class="font-semibold text-brand-600 hover:underline"><%= n %> candidature<%= n > 1 ? 's' : '' %></a></p>
+    </div>
+  </div>
+  <div class="mt-3 flex flex-wrap items-center gap-2 text-sm <%= locals.selectable ? 'sm:pl-8' : '' %>">
+    <% if (premium) { %>
+      <form method="post" action="/admin/offres/actions"><%- hidden %><input type="hidden" name="days" value="7"><button name="action" value="premium" class="btn-light !px-3 !text-[13px]">+7 jours</button></form>
+      <form method="post" action="/admin/offres/actions"><%- hidden %><button name="action" value="normal" class="btn bg-white !px-3 !text-[13px] text-orange-700 ring-1 ring-inset ring-orange-200 hover:bg-orange-50">Retirer Premium</button></form>
+    <% } else if (live && !j.isExpired) { %>
+      <form method="post" action="/admin/offres/actions" class="inline-flex overflow-hidden rounded-xl border border-orange-300"><%- hidden %>
+        <select name="days" class="bg-white py-2 pl-3 pr-1 text-[13px] font-semibold focus:outline-none" aria-label="Durée en Premium"><% PREMIUM_DAYS.forEach(d => { %><option value="<%= d %>" <%= d === defaultDays ? 'selected' : '' %>><%= d %> jours</option><% }) %></select>
+        <button name="action" value="premium" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-premium-from to-premium-to px-3 py-2 text-[13px] font-bold text-white"><%- icon('crown', 'w-4 h-4') %> Premium</button>
+      </form>
+      <% if (p.featureStatus === 'pending') { %><button type="button" class="btn !px-3 !text-[13px] text-red-700 hover:bg-red-50" @click="reject = !reject" :aria-expanded="reject">Refuser la demande</button><% } %>
+    <% } %>
+    <% if (!live) { %><form method="post" action="/admin/offres/actions"><%- hidden %><button name="action" value="publier" class="btn-success !px-3 !text-[13px]"><%- icon('check', 'w-4 h-4') %> Mettre en ligne</button></form><% } %>
+    <a href="<%= j.url %>/modifier" class="btn-light !px-3 !text-[13px]"><%- icon('pencil', 'w-4 h-4') %> Modifier</a>
+    <button type="button" class="btn !px-3 !text-[13px] text-gray-600 hover:bg-gray-100" @click="more = !more" :aria-expanded="more"><%- icon('dots', 'w-5 h-5') %> Plus</button>
+  </div>
+  <form x-cloak x-show="reject" method="post" action="/admin/offres/<%= p.id %>/refuser" class="mt-2 flex gap-2">
+    <%- hidden %><input name="reason" required maxlength="300" class="input min-w-0 !py-2" placeholder="Motif du refus (envoyé au recruteur)" aria-label="Motif du refus">
+    <button class="btn bg-red-600 text-white hover:bg-red-700">Confirmer</button>
+  </form>
+  <div x-cloak x-show="more" class="mt-2 flex flex-wrap items-center gap-2 rounded-xl bg-page p-2.5 text-sm">
+    <form method="post" action="/admin/offres/actions" class="flex items-center gap-2"><%- hidden %>
+      <select name="categorie" class="rounded-xl border border-line bg-white px-2 py-2 text-[13px]" aria-label="Rubrique"><% Object.entries(JOB_CATEGORIES).forEach(([k, c]) => { %><option value="<%= k %>" <%= k === j.category ? 'selected' : '' %>><%= c.plural %></option><% }) %></select>
+      <button name="action" value="categorie" class="btn-light !px-3 !text-[13px]">Changer la rubrique</button>
+    </form>
+    <% if (live) { %><form method="post" action="/admin/offres/actions"><%- hidden %><button name="action" value="masquer" class="btn bg-white !px-3 !text-[13px] ring-1 ring-inset ring-line hover:bg-gray-100"><%- icon('eye', 'w-4 h-4') %> Masquer</button></form><% } %>
+    <form method="post" action="/admin/offres/actions" @submit="confirm('Supprimer définitivement cette offre et ses candidatures ?') || $event.preventDefault()"><%- hidden %><button name="action" value="supprimer" class="btn bg-white !px-3 !text-[13px] text-red-600 ring-1 ring-inset ring-red-200 hover:bg-red-50"><%- icon('trash', 'w-4 h-4') %> Supprimer</button></form>
+  </div>
+</li>

@@ -25,7 +25,7 @@ async function importJobs(list, author) {
   const report = { created: [], skipped: [] };
   for (const raw of list) {
     const label = `${raw.title} — ${raw.companyName}`;
-    const parsed = jobSchema.safeParse({ ...raw, deadline: raw.deadline || '' });
+    const parsed = jobSchema.safeParse({ ...raw, deadline: raw.deadline || '', country: raw.country || raw.location });
     if (!parsed.success) {
       report.skipped.push(`${label} (${parsed.error.issues[0].message})`);
       continue;
@@ -44,7 +44,7 @@ async function importJobs(list, author) {
     const job = await Job.create({
       postId: post.id,
       slug: jobs.buildSlug(d.title, d.location),
-      title: d.title, companyName: d.companyName, location: d.location, contractType: d.contractType, sector: d.sector,
+      category: d.category, title: d.title, companyName: d.companyName, location: d.location, contractType: d.contractType, sector: d.sector,
       salary: d.salary || null, description: d.description, requirements: null, benefits: null,
       applyMode: d.applyMode,
       applyEmail: d.applyMode === 'email' ? d.applyEmail : null,
